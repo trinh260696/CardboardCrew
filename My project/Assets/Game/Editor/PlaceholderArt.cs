@@ -26,6 +26,8 @@ namespace CardboardCrew.EditorTools
             ["wind"] = Wind,
             ["arrow"] = Arrow,
             ["stars"] = Stars,
+            ["arrow_shot"] = ArrowShot,
+            ["smoke"] = Smoke,
         };
 
         public static IEnumerable<string> Names => Painters.Keys;
@@ -149,6 +151,27 @@ namespace CardboardCrew.EditorTools
                 if (Mathf.Sqrt(dx) + Mathf.Sqrt(dy) < 0.3f) return new Color32(255, 220, 40, 255);
             }
             return null;
+        });
+
+        static void ArrowShot(Color32[] p) => Fill(p, (u, v) =>
+        {
+            // Up-pointing arrow: small tip, thin shaft, two fletching feathers at the tail.
+            bool tip = v >= 0.72f && v <= 0.95f && Mathf.Abs(u - 0.5f) <= (0.95f - v) * 0.45f + 0.001f;
+            bool shaft = InRect(u, v, 0.47f, 0.15f, 0.53f, 0.74f);
+            bool fletch = v >= 0.1f && v <= 0.3f && Mathf.Abs(Mathf.Abs(u - 0.5f) - (0.3f - v) * 0.6f) < 0.04f;
+            if (tip) return new Color32(150, 150, 160, 255);
+            if (fletch) return new Color32(200, 60, 50, 255);
+            if (shaft) return new Color32(150, 100, 50, 255);
+            return null;
+        });
+
+        static void Smoke(Color32[] p) => Fill(p, (u, v) =>
+        {
+            // Soft puff made of overlapping discs; tinted green at runtime.
+            float d = Mathf.Min(Dist(u, v, 0.5f, 0.5f) / 0.34f,
+                Mathf.Min(Dist(u, v, 0.33f, 0.4f) / 0.22f, Mathf.Min(Dist(u, v, 0.68f, 0.42f) / 0.22f, Dist(u, v, 0.5f, 0.66f) / 0.22f)));
+            if (d > 1f) return null;
+            return new Color32(255, 255, 255, (byte)(235 - d * 110));
         });
 
         static void Wardrobe(Color32[] p) => Fill(p, (u, v) =>

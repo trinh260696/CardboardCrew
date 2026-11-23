@@ -373,6 +373,31 @@ namespace CardboardCrew.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator TrapBooster_PlacesTrapAtFeet()
+        {
+            _world.Match();
+            var player = _world.Player(new Vector3(2f, 0f, 3f));
+            var boosters = WithBoosters(player);
+            var proto = _world.Track(new GameObject("TrapProto"));
+            proto.AddComponent<Trap>();
+            var prefabs = _world.Track(ScriptableObject.CreateInstance<BoosterPrefabs>());
+            prefabs.Traps.Add(new BoosterPrefabs.TrapEntry { Kind = BoosterKind.TrapClamp, Prefab = proto });
+            boosters.Prefabs = prefabs;
+            boosters.Inventory.Add(BoosterKind.TrapClamp);
+            Assert.IsTrue(boosters.Use(BoosterKind.TrapClamp));
+            Assert.AreEqual(0, boosters.Inventory.Count(BoosterKind.TrapClamp));
+            Trap placed = null;
+            foreach (var t in Object.FindObjectsByType<Trap>(FindObjectsSortMode.None))
+                if (t.gameObject != proto) placed = t;
+            Assert.IsNotNull(placed);
+            _world.Track(placed.gameObject);
+            var d = placed.transform.position - player.transform.position;
+            d.y = 0f;
+            Assert.Less(d.magnitude, 0.6f);
+            yield return null;
+        }
+
+        [UnityTest]
         public IEnumerator Inventory_LoadsFromStore()
         {
             _store.Data = "MapReveal=2";

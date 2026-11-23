@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6accfaeb60d739f4c8eafcd11a24d437, type: 3}
+  m_Name: BoosterPrefabs
+  m_EditorClassIdentifier: CardboardCrew.Game::CardboardCrew.Game.BoosterPrefabs
+  Traps:
+  - Kind: 2
+    Prefab: {fileID: 2031062913091944252, guid: 08d3ede32957e6d44879ab71263a39fa, type: 3}
+  - Kind: 3
+    Prefab: {fileID: 5473686363074496689, guid: 178ceaf157c646b409f3acfb25057683, type: 3}
+  - Kind: 4
+    Prefab: {fileID: 7851593919919290536, guid: 5cdbdf68f11b0bf4d994ecae20bfc0e2, type: 3}
+  - Kind: 5
+    Prefab: {fileID: 7308867637549169862, guid: 8e5ddf9401be72a4c9cc7f513d89cd46, type: 3}
+  - Kind: 6
+    Prefab: {fileID: 3897216526902735759, guid: 621141727cd98de40adaa3e2a3003066, type: 3}
