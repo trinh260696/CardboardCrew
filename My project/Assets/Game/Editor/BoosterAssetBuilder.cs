@@ -42,6 +42,7 @@ namespace CardboardCrew.EditorTools
             PlaceholderArt.EnsureAll();
             BuildTraps();
             BuildSlotPrefabs();
+            BuildPickupPrefabs();
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
         }
@@ -113,6 +114,76 @@ namespace CardboardCrew.EditorTools
             Object.DestroyImmediate(food);
 
             EditorUtility.SetDirty(prefabs);
+        }
+
+        /// <summary>Map pickups (ring + icon, turtle uses Spine "Rua") and the turtle-ride visual.</summary>
+        public static void BuildPickupPrefabs()
+        {
+            var sprites = PlaceholderArt.EnsureAll();
+            Directory.CreateDirectory(PrefabDir);
+            var prefabs = DataAssetGenerator.CreateIfMissing<BoosterPrefabs>(PrefabsAssetPath, _ => { });
+
+            var icons = new (BoosterKind kind, string sprite)[]
+            {
+                (BoosterKind.Bomb, "bomb_icon"), (BoosterKind.Wand, "wand_icon"),
+                (BoosterKind.PoisonSmoke, "smoke_icon"), (BoosterKind.Food, "food"), (BoosterKind.Turtle, null),
+            };
+            foreach (var (kind, spriteName) in icons)
+            {
+                var root = new GameObject("Pickup_" + kind);
+                var pickup = root.AddComponent<BoosterPickup>();
+                pickup.Kind = kind;
+                pickup.RingSprite = sprites["pickup_ring"];
+
+                var ring = new GameObject("Ring");
+                ring.transform.SetParent(root.transform, false);
+                ring.transform.localPosition = Vector3.up * 0.05f;
+                ring.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
+                ring.AddComponent<SpriteRenderer>().sprite = sprites["pickup_ring"];
+
+                if (spriteName != null)
+                {
+                    pickup.IconSprite = sprites[spriteName];
+                    var icon = new GameObject("Icon");
+                    icon.transform.SetParent(root.transform, false);
+                    icon.transform.localPosition = Vector3.up * 0.5f;
+                    icon.transform.localScale = Vector3.one * 0.5f;
+                    icon.AddComponent<SpriteRenderer>().sprite = sprites[spriteName];
+                    icon.AddComponent<Billboard>();
+                }
+                else
+                {
+                    var turtle = BuildTurtleSkeleton(root.transform, 0.6f);
+                    turtle.transform.localPosition = Vector3.up * 0.1f;
+                }
+                PrefabUtility.SaveAsPrefabAsset(root, $"{PrefabDir}/Pickup_{kind}.prefab");
+                Object.DestroyImmediate(root);
+            }
+
+            var ride = new GameObject("TurtleRide");
+            BuildTurtleSkeleton(ride.transform, 1f);
+            prefabs.TurtleRidePrefab = PrefabUtility.SaveAsPrefabAsset(ride, $"{PrefabDir}/TurtleRide.prefab");
+            Object.DestroyImmediate(ride);
+            EditorUtility.SetDirty(prefabs);
+        }
+
+        static SkeletonAnimation BuildTurtleSkeleton(Transform parent, float height)
+        {
+            var data = FindSkeletonData("Rua");
+            var skeletonData = data.GetSkeletonData(true);
+            var skeleton = SkeletonAnimation.NewSkeletonAnimationGameObject(data);
+            skeleton.name = "Body";
+            skeleton.transform.SetParent(parent, false);
+            skeleton.transform.rotation = Quaternion.Euler(CameraPitch, 0f, 0f);
+            if (skeletonData.FindAnimation("idle") != null)
+            {
+                skeleton.AnimationName = "idle";
+                skeleton.loop = true;
+            }
+            else Debug.LogWarning("[BoosterAssetBuilder] Rua has no animation 'idle'.");
+            ScaleToHeight(skeleton, height);
+            skeleton.gameObject.AddComponent<Billboard>();
+            return skeleton;
         }
 
         static GameObject BuildTrapPrefab(TrapSpec spec, TrapDefinition def, Sprite arrow, Sprite smoke)

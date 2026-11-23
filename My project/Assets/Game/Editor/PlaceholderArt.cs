@@ -29,6 +29,10 @@ namespace CardboardCrew.EditorTools
             ["arrow_shot"] = ArrowShot,
             ["smoke"] = Smoke,
             ["food"] = FoodSprite,
+            ["pickup_ring"] = PickupRing,
+            ["bomb_icon"] = BombIcon,
+            ["wand_icon"] = WandIcon,
+            ["smoke_icon"] = SmokeIcon,
         };
 
         public static IEnumerable<string> Names => Painters.Keys;
@@ -182,6 +186,38 @@ namespace CardboardCrew.EditorTools
             if (!wedge) return null;
             if (Dist(u, v, 0.4f, 0.4f) < 0.06f || Dist(u, v, 0.6f, 0.3f) < 0.05f || Dist(u, v, 0.28f, 0.28f) < 0.04f) return new Color32(200, 150, 20, 255);
             return new Color32(250, 205, 60, 255);
+        });
+
+        static void PickupRing(Color32[] p) => Fill(p, (u, v) =>
+        {
+            float d = Dist(u, v, 0.5f, 0.5f);
+            if (d > 0.45f) return null;
+            if (d > 0.38f) return new Color32(255, 240, 150, 230);
+            return new Color32(255, 240, 150, 70);
+        });
+
+        static void BombIcon(Color32[] p) => Fill(p, (u, v) =>
+        {
+            if (Dist(u, v, 0.5f, 0.4f) < 0.28f) return Dist(u, v, 0.42f, 0.48f) < 0.06f ? new Color32(120, 120, 130, 255) : new Color32(35, 35, 40, 255);
+            if (InRect(u, v, 0.47f, 0.66f, 0.55f, 0.82f)) return new Color32(110, 80, 40, 255);
+            if (Dist(u, v, 0.6f, 0.86f) < 0.07f) return new Color32(255, 150, 30, 255);
+            return null;
+        });
+
+        static void WandIcon(Color32[] p) => Fill(p, (u, v) =>
+        {
+            // Diagonal stick with a star on the tip.
+            if (Mathf.Abs((u - 0.2f) - (v - 0.15f)) < 0.04f && u > 0.2f && u < 0.7f) return new Color32(120, 80, 40, 255);
+            float dx = Mathf.Abs(u - 0.74f), dy = Mathf.Abs(v - 0.7f);
+            if (Mathf.Sqrt(dx) + Mathf.Sqrt(dy) < 0.5f) return new Color32(255, 220, 60, 255);
+            return null;
+        });
+
+        static void SmokeIcon(Color32[] p) => Fill(p, (u, v) =>
+        {
+            float d = Mathf.Min(Dist(u, v, 0.5f, 0.45f) / 0.3f, Mathf.Min(Dist(u, v, 0.32f, 0.38f) / 0.2f, Dist(u, v, 0.68f, 0.38f) / 0.2f));
+            if (d > 1f) return null;
+            return new Color32(120, 210, 90, 240);
         });
 
         static void Wardrobe(Color32[] p) => Fill(p, (u, v) =>

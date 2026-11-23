@@ -66,13 +66,15 @@ namespace CardboardCrew.Game
 
         public void ToggleBox()
         {
-            if (_body.IsDead || _body.InHiding) return;
+            if (_body.IsDead || _body.InHiding || IsRiding) return;
             _body.SetBox(!_body.UnderBox);
         }
 
+        bool IsRiding { get { var r = GetComponent<TurtleRide>(); return r != null && r.Riding; } }
+
         public void ToggleHide()
         {
-            if (_body.IsDead) return;
+            if (_body.IsDead || (IsRiding && !_body.InHiding)) return;
             if (_body.InHiding) { _body.ExitHiding(); return; }
             var spot = NearestFreeSpot();
             if (spot != null) _body.TryEnterHiding(spot, ActorRegistry.AnyMonsterSees(_body));

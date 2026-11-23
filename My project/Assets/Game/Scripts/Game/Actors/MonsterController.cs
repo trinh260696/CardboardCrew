@@ -128,6 +128,11 @@ namespace CardboardCrew.Game
             // A monster chasing a visible player does not stop for an NPC it brushes against.
             if (Brain.State == MonsterState.Chase && contact != null && (contact.Kind == TargetKind.Player || !playerSeen))
             {
+                if (IsRidingTurtle(contact))
+                {
+                    Knockback(contact.transform.position, BoosterTuning.TurtleStunSeconds);
+                    return;
+                }
                 // Hit whoever is in reach, preferring the player; the brain then commits to that victim.
                 Brain.Tick(0f, new SeenTarget(contact.Id, contact.Kind, contact.transform.position, 0f));
                 Brain.BeginAttack(contact.Id);
@@ -239,9 +244,16 @@ namespace CardboardCrew.Game
             foreach (var h in ActorRegistry.Hideables)
             {
                 if (h.Id != victimId) continue;
+                if (!h.IsDead && IsRidingTurtle(h)) { Knockback(h.transform.position, BoosterTuning.TurtleStunSeconds); return; }
                 if (!h.IsDead && Perception.CanCatch(TierData, h.ToTargetState())) h.Die();
                 return;
             }
+        }
+
+        static bool IsRidingTurtle(Hideable h)
+        {
+            var ride = h.GetComponent<TurtleRide>();
+            return ride != null && ride.Riding;
         }
 
         static Vector3 Flat(Vector3 v) => new Vector3(v.x, 0f, v.z).normalized;

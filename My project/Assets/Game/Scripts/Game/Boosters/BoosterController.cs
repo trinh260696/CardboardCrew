@@ -129,6 +129,13 @@ namespace CardboardCrew.Game
         public bool PickUp(BoosterKind k)
         {
             if (!CanAct()) return false;
+            if (k == BoosterKind.Turtle)
+            {
+                var ride = GetOrAdd<TurtleRide>();
+                if (ride.RidePrefab == null && Prefabs != null) ride.RidePrefab = Prefabs.TurtleRidePrefab;
+                ride.Ride(BoosterTuning.TurtleSeconds);
+                return true;
+            }
             return BoosterCatalog.GoesInSlot(k) && Inventory.TryPickUp(k);
         }
 

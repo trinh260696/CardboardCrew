@@ -18,6 +18,8 @@ namespace CardboardCrew.Game
 
         public GameObject BombPrefab;
         public GameObject FoodPrefab;
+        /// <summary>Turtle (Spine) shown under the player while riding.</summary>
+        public GameObject TurtleRidePrefab;
 
         public List<TrapEntry> Traps = new List<TrapEntry>();
 

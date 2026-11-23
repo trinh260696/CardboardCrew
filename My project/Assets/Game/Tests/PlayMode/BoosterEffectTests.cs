@@ -326,11 +326,11 @@ namespace CardboardCrew.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator PickUp_Turtle_ReturnsFalseWithoutThrowing()
+        public IEnumerator PickUp_Turtle_StartsRide_NotSlot()
         {
             _world.Match();
             var boosters = WithBoosters(_world.Player(Vector3.zero));
-            Assert.IsFalse(boosters.PickUp(BoosterKind.Turtle));
+            Assert.IsTrue(boosters.PickUp(BoosterKind.Turtle));
             Assert.IsNull(boosters.Inventory.Slot);
             yield return null;
         }
