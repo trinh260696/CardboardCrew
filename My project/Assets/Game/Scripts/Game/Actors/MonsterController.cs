@@ -117,22 +117,30 @@ namespace CardboardCrew.Game
                 if (touching && (contact == null || h.Kind == TargetKind.Player)) contact = h;
             }
 
+            // The meal is over as soon as the food is gone (expired or destroyed).
+            if (_eatingFood != null && Brain.IsEating && FoodGone(_eatingFood)) Brain.EndEat();
             TryLure();
             Brain.Tick(Time.deltaTime, TargetSelector.Choose(_seen));
-            // Once a meal ends (finished or interrupted) that food never lures this monster again.
-            if (_eatingFood != null && !Brain.IsEating) { _eaten.Add(_eatingFood); _eatingFood = null; }
+            // A finished meal never lures this monster again; one interrupted by a stun does not count, so the food still lures it afterwards.
+            if (_eatingFood != null && !Brain.IsEating)
+            {
+                if (Brain.State != MonsterState.Stunned) _eaten.Add(_eatingFood);
+                _eatingFood = null;
+            }
 
             bool playerSeen = false;
             foreach (var s in _seen) if (s.Kind == TargetKind.Player) { playerSeen = true; break; }
 
+            // A turtle rider rams any monster it touches (even one that is eating), unless it is already stunned.
+            if (!IsStunned && contact != null && IsRidingTurtle(contact))
+            {
+                Knockback(contact.transform.position, BoosterTuning.TurtleStunSeconds);
+                return;
+            }
+
             // A monster chasing a visible player does not stop for an NPC it brushes against.
             if (Brain.State == MonsterState.Chase && contact != null && (contact.Kind == TargetKind.Player || !playerSeen))
             {
-                if (IsRidingTurtle(contact))
-                {
-                    Knockback(contact.transform.position, BoosterTuning.TurtleStunSeconds);
-                    return;
-                }
                 // Hit whoever is in reach, preferring the player; the brain then commits to that victim.
                 Brain.Tick(0f, new SeenTarget(contact.Id, contact.Kind, contact.transform.position, 0f));
                 Brain.BeginAttack(contact.Id);
@@ -140,6 +148,8 @@ namespace CardboardCrew.Game
 
             Act();
         }
+
+        static bool FoodGone(IFoodMarker food) => !food.Available || !ActorRegistry.Foods.Contains(food);
 
         void Act()
         {

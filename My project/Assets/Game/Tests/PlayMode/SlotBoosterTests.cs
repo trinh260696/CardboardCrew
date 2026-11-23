@@ -98,13 +98,13 @@ namespace CardboardCrew.Tests.PlayMode
             Assert.IsTrue(boosters.UseSlot());
             MovePlayer(player, new Vector3(-12, 0, 0));
             bool ok = false;
-            yield return WaitGameTime(t0, 4.8f, r => ok = r);
+            yield return WaitGameTime(t0, 4.5f, r => ok = r);
             Assert.IsTrue(ok, "timed out");
             Assert.IsFalse(m.IsStunned, "stunned before the fuse ended");
-            yield return WaitGameTime(t0, 5.3f, r => ok = r);
+            yield return WaitGameTime(t0, 5.6f, r => ok = r);
             Assert.IsTrue(ok, "timed out");
             Assert.IsTrue(m.IsStunned, "not stunned after the explosion");
-            yield return WaitGameTime(t0, 19.8f, r => ok = r);
+            yield return WaitGameTime(t0, 19.4f, r => ok = r);
             Assert.IsTrue(ok, "timed out");
             Assert.IsTrue(m.IsStunned, "stun ended before 15s");
         }

@@ -368,7 +368,8 @@ namespace CardboardCrew.EditorTools
             rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0f);
             rt.pivot = new Vector2(0.5f, 0f);
             rt.anchoredPosition = new Vector2(0, 20);
-            const float w = 150f, gap = 10f;
+            // Narrow enough to sit between the joystick (right edge x=330) and the Box/Hide buttons (left edge x=1630) at 1920x1080.
+            const float w = 130f, gap = 6f;
             int count = BoosterCatalog.RewardedKinds.Count;
             rt.sizeDelta = new Vector2((count + 1) * w + count * gap, 120);
             var bar = barGo.AddComponent<BoosterBar>();

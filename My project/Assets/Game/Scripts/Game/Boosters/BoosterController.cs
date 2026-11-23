@@ -77,6 +77,8 @@ namespace CardboardCrew.Game
         public bool UseSlot()
         {
             if (!CanAct()) return false;
+            // The wand needs the camera for its view check; keep it in the slot when there is none.
+            if (Inventory.Slot == BoosterKind.Wand && Camera.main == null) return false;
             if (!Inventory.TryUseSlot(out var kind)) return false;
             switch (kind)
             {
@@ -143,7 +145,9 @@ namespace CardboardCrew.Game
         public void WatchAdFor(BoosterKind k, Action<bool> done)
         {
             var ads = Ads;
-            if (_adPending || BoosterCatalog.GroupOf(k) != BoosterGroup.Rewarded || ads == null || !ads.IsAvailable)
+            var match = MatchController.Instance;
+            bool matchOver = match != null && match.Rules != null && match.Rules.State != MatchState.Playing;
+            if (_adPending || matchOver || BoosterCatalog.GroupOf(k) != BoosterGroup.Rewarded || ads == null || !ads.IsAvailable)
             {
                 done?.Invoke(false);
                 return;
@@ -179,7 +183,10 @@ namespace CardboardCrew.Game
         void EndAd()
         {
             _adPending = false;
-            Time.timeScale = _timeScaleBeforeAd;
+            // If the match ended while the ad was showing, the end-of-match freeze wins over the saved time scale.
+            var match = MatchController.Instance;
+            bool matchOver = match != null && match.Rules != null && match.Rules.State != MatchState.Playing;
+            Time.timeScale = matchOver ? 0f : _timeScaleBeforeAd;
         }
 
         void OnDestroy()

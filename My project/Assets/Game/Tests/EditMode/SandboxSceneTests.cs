@@ -81,5 +81,47 @@ namespace CardboardCrew.Tests.EditMode
                 Assert.IsNotNull(sv.StarsSprite, m.name + " StarsSprite");
             }
         }
+
+        /// <summary>Rect in reference-resolution canvas space (bottom-left origin) from anchors, anchoredPosition, sizeDelta and pivot.</summary>
+        static Rect CanvasRect(RectTransform rt, Rect parent)
+        {
+            Assert.AreEqual(rt.anchorMin, rt.anchorMax, rt.name + " uses stretched anchors");
+            var anchorPoint = parent.min + Vector2.Scale(rt.anchorMin, parent.size);
+            var min = anchorPoint + rt.anchoredPosition - Vector2.Scale(rt.pivot, rt.sizeDelta);
+            return new Rect(min, rt.sizeDelta);
+        }
+
+        static Rect CanvasRect(RectTransform rt, Vector2 reference)
+        {
+            var parent = rt.parent as RectTransform;
+            var parentRect = parent == null || parent.GetComponent<Canvas>() != null ? new Rect(Vector2.zero, reference) : CanvasRect(parent, reference);
+            return CanvasRect(rt, parentRect);
+        }
+
+        [Test]
+        public void Hud_ControlsAndBoosterBar_DoNotOverlap()
+        {
+            var hud = Object.FindAnyObjectByType<Hud>();
+            var bar = Object.FindAnyObjectByType<BoosterBar>();
+            var reference = hud.GetComponent<UnityEngine.UI.CanvasScaler>().referenceResolution;
+            Assert.AreEqual(new Vector2(1920, 1080), reference);
+
+            var named = new System.Collections.Generic.List<(string name, Rect rect)>
+            {
+                ("Joystick", CanvasRect(hud.Joystick.GetComponent<RectTransform>(), reference)),
+                ("BoxButton", CanvasRect((RectTransform)hud.BoxButton.transform, reference)),
+                ("HideButton", CanvasRect((RectTransform)hud.HideButton.transform, reference)),
+                ("PickupSlot", CanvasRect((RectTransform)bar.SlotButton.transform, reference)),
+            };
+            foreach (var b in bar.Buttons) named.Add((b.name, CanvasRect((RectTransform)b.transform, reference)));
+            Assert.AreEqual(4 + bar.Buttons.Length, named.Count);
+
+            var screen = new Rect(Vector2.zero, reference);
+            foreach (var n in named)
+                Assert.IsTrue(screen.Contains(n.rect.min) && screen.Contains(n.rect.max), n.name + " leaves the screen: " + n.rect);
+            for (int i = 0; i < named.Count; i++)
+                for (int j = i + 1; j < named.Count; j++)
+                    Assert.IsFalse(named[i].rect.Overlaps(named[j].rect), $"{named[i].name} {named[i].rect} overlaps {named[j].name} {named[j].rect}");
+        }
     }
 }

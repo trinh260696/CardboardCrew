@@ -100,6 +100,12 @@ namespace CardboardCrew.Core
             _timer = seconds;
         }
 
+        /// <summary>Ends a meal early (the food is gone): back to patrol. No effect in any other state.</summary>
+        public void EndEat()
+        {
+            if (State == MonsterState.Eat) EnterPatrol();
+        }
+
         public void Stun(float seconds)
         {
             _timer = State == MonsterState.Stunned ? Math.Max(_timer, seconds) : seconds;
