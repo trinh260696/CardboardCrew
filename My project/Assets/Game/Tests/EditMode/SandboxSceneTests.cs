@@ -54,5 +54,32 @@ namespace CardboardCrew.Tests.EditMode
                 Assert.IsNotNull(anim.Profile, anim.name);
             Assert.AreEqual(8, Object.FindObjectsByType<CharacterAnimator>(FindObjectsSortMode.None).Length);
         }
+
+        [Test]
+        public void Scene_HasBoosterSetup()
+        {
+            var player = Object.FindAnyObjectByType<PlayerController>();
+            Assert.IsNotNull(player.GetComponent<BoosterController>().Prefabs);
+            Assert.IsNotNull(player.GetComponent<TurtleRide>());
+            CollectionAssert.AreEquivalent(new[] { BoosterKind.Turtle, BoosterKind.Bomb, BoosterKind.Wand, BoosterKind.PoisonSmoke, BoosterKind.Food },
+                Object.FindObjectsByType<BoosterPickup>(FindObjectsSortMode.None).Select(p => p.Kind).ToArray());
+            Assert.IsNotNull(Object.FindAnyObjectByType<BoosterBar>());
+        }
+
+        [Test]
+        public void Scene_WiresBoosterSprites()
+        {
+            var player = Object.FindAnyObjectByType<PlayerController>();
+            Assert.IsNotNull(player.GetComponent<SpeedBoost>().WindSprite, "WindSprite");
+            Assert.IsNotNull(player.GetComponent<ItemPointers>().ArrowSprite, "ArrowSprite");
+            var monsters = Object.FindObjectsByType<MonsterController>(FindObjectsSortMode.None);
+            Assert.AreEqual(3, monsters.Length);
+            foreach (var m in monsters)
+            {
+                var sv = m.GetComponent<StunVisual>();
+                Assert.IsNotNull(sv, m.name + " StunVisual");
+                Assert.IsNotNull(sv.StarsSprite, m.name + " StarsSprite");
+            }
+        }
     }
 }

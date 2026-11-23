@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 2727811503981227282}
   - component: {fileID: 7093460678222301753}
   - component: {fileID: 942182315741929374}
+  - component: {fileID: 8529618719621426783}
   m_Layer: 0
   m_Name: Monster_Enemy_2
   m_TagString: Untagged
@@ -76,6 +77,20 @@ MonoBehaviour:
   EyeHeight: 1
   CatchDistance: 1.2
   WaypointTolerance: 0.4
+--- !u!114 &8529618719621426783
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4484514989608163464}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2250d71dbb872cb47b4764e18a3bb002, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: CardboardCrew.Game::CardboardCrew.Game.StunVisual
+  StarsSprite: {fileID: 6326231466481203021, guid: f13124fc120b4594cb424faa36231a43, type: 3}
+  SpinDegreesPerSecond: 240
 --- !u!1 &7579515460396884921
 GameObject:
   m_ObjectHideFlags: 0

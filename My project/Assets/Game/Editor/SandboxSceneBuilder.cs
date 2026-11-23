@@ -37,6 +37,8 @@ namespace CardboardCrew.EditorTools
             DataAssetGenerator.GenerateAll();
             EnsureWallsLayer();
             var sprites = PlaceholderArt.EnsureAll();
+            BoosterAssetBuilder.BuildAll();
+            var boosterPrefabs = AssetDatabase.LoadAssetAtPath<BoosterPrefabs>(BoosterAssetBuilder.PrefabsAssetPath);
             var spriteMat = SpriteMaterial();
 
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
@@ -103,7 +105,7 @@ namespace CardboardCrew.EditorTools
 
             // Characters (prefabs rebuilt each run).
             Directory.CreateDirectory(PrefabDir);
-            var player = Place(PlayerPrefab(sprites["box"], spriteMat), new Vector3(0, 0, -9));
+            var player = Place(PlayerPrefab(sprites, spriteMat, boosterPrefabs), new Vector3(0, 0, -9));
             var npcFolders = new[] { "Char_2", "Char_3", "Char_4", "Char_5" };
             var npcSpawns = new[] { new Vector3(-2, 0, -9), new Vector3(2, 0, -9), new Vector3(-4, 0, -8), new Vector3(4, 0, -8) };
             for (int i = 0; i < npcFolders.Length; i++)
@@ -113,9 +115,23 @@ namespace CardboardCrew.EditorTools
             }
 
             var routes = new GameObject("PatrolRoutes");
-            Monster("Enemy_2", 0, routes, new[] { new Vector3(-9, 0, 6), new Vector3(-3, 0, 7), new Vector3(-3, 0, 0), new Vector3(-9, 0, 0) });
-            Monster("Enemy_4", 1, routes, new[] { new Vector3(9, 0, 6), new Vector3(3, 0, 7), new Vector3(3, 0, 0), new Vector3(9, 0, 0) });
-            Monster("Shark", 2, routes, new[] { new Vector3(-8, 0, -7), new Vector3(-2, 0, -10), new Vector3(8, 0, -10), new Vector3(9, 0, -6) });
+            Monster("Enemy_2", 0, routes, sprites["stars"], new[] { new Vector3(-9, 0, 6), new Vector3(-3, 0, 7), new Vector3(-3, 0, 0), new Vector3(-9, 0, 0) });
+            Monster("Enemy_4", 1, routes, sprites["stars"], new[] { new Vector3(9, 0, 6), new Vector3(3, 0, 7), new Vector3(3, 0, 0), new Vector3(9, 0, 0) });
+            Monster("Shark", 2, routes, sprites["stars"], new[] { new Vector3(-8, 0, -7), new Vector3(-2, 0, -10), new Vector3(8, 0, -10), new Vector3(9, 0, -6) });
+
+            // Booster pickups (prefabs built by BoosterAssetBuilder).
+            var pickups = new GameObject("BoosterPickups");
+            var pickupSpots = new (BoosterKind kind, Vector3 pos)[]
+            {
+                (BoosterKind.Turtle, new Vector3(-6, 0, -9)), (BoosterKind.Bomb, new Vector3(6, 0, 6)),
+                (BoosterKind.Wand, new Vector3(-6, 0, 8)), (BoosterKind.PoisonSmoke, new Vector3(8, 0, -6)),
+                (BoosterKind.Food, new Vector3(0, 0, 8)),
+            };
+            foreach (var (kind, pos) in pickupSpots)
+            {
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{BoosterAssetBuilder.PrefabDir}/Pickup_{kind}.prefab");
+                Place(prefab, pos).transform.SetParent(pickups.transform);
+            }
 
             // Camera, input, HUD.
             var cam = new GameObject("Main Camera").AddComponent<Camera>();
@@ -189,10 +205,14 @@ namespace CardboardCrew.EditorTools
 
         // ---- characters ----------------------------------------------------------------------------------------
 
-        static GameObject PlayerPrefab(Sprite box, Material mat)
+        static GameObject PlayerPrefab(Dictionary<string, Sprite> sprites, Material mat, BoosterPrefabs boosterPrefabs)
         {
-            var root = CharacterRoot("Player", "char_1", 1.6f, box, mat, TargetKind.Player);
+            var root = CharacterRoot("Player", "char_1", 1.6f, sprites["box"], mat, TargetKind.Player);
             root.AddComponent<PlayerController>();
+            root.AddComponent<BoosterController>().Prefabs = boosterPrefabs;
+            root.AddComponent<SpeedBoost>().WindSprite = sprites["wind"];
+            root.AddComponent<ItemPointers>().ArrowSprite = sprites["arrow"];
+            root.AddComponent<TurtleRide>();
             root.GetComponent<NavMeshAgent>().speed = PlayerController.BaseSpeed;
             return SavePrefab(root, "Player");
         }
@@ -204,13 +224,14 @@ namespace CardboardCrew.EditorTools
             return SavePrefab(root, "Npc_" + folder);
         }
 
-        static void Monster(string folder, int tierLevel, GameObject routesParent, Vector3[] waypoints)
+        static void Monster(string folder, int tierLevel, GameObject routesParent, Sprite stars, Vector3[] waypoints)
         {
             var tier = AssetDatabase.LoadAssetAtPath<MonsterTierProfile>($"{DataAssetGenerator.DataRoot}/Tiers/Tier{tierLevel}.asset");
             var root = CharacterRoot("Monster_" + folder, folder, 1.8f, null, null, null);
             var mc = root.AddComponent<MonsterController>();
             mc.Tier = tier;
             root.GetComponent<NavMeshAgent>().speed = tier.Data.MoveSpeed;
+            root.AddComponent<StunVisual>().StarsSprite = stars;
             var prefab = SavePrefab(root, "Monster_" + folder);
 
             var route = new GameObject("Route_" + folder).AddComponent<PatrolRoute>();
@@ -335,6 +356,43 @@ namespace CardboardCrew.EditorTools
             hud.RestartButton = ButtonWidget(end.transform, "Restart", font, "Chơi lại", new Vector2(0.5f, 0.5f), new Vector2(0, -90), new Vector2(320, 110));
             hud.EndPanel = end;
             end.SetActive(false);
+
+            BuildBoosterBar(canvasGo.transform, font);
+        }
+
+        static void BuildBoosterBar(Transform parent, Font font)
+        {
+            var barGo = new GameObject("BoosterBar", typeof(RectTransform));
+            barGo.transform.SetParent(parent, false);
+            var rt = (RectTransform)barGo.transform;
+            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0f);
+            rt.pivot = new Vector2(0.5f, 0f);
+            rt.anchoredPosition = new Vector2(0, 20);
+            const float w = 150f, gap = 10f;
+            int count = BoosterCatalog.RewardedKinds.Count;
+            rt.sizeDelta = new Vector2((count + 1) * w + count * gap, 120);
+            var bar = barGo.AddComponent<BoosterBar>();
+            bar.Buttons = new Button[count];
+            bar.Captions = new Text[count];
+            for (int i = 0; i < count; i++)
+            {
+                var b = ButtonWidget(barGo.transform, "Booster_" + BoosterCatalog.RewardedKinds[i], font, BoosterBar.Labels[i], new Vector2(0f, 0.5f),
+                    new Vector2(w * 0.5f + i * (w + gap), 0), new Vector2(w, 110));
+                var label = b.GetComponentInChildren<Text>();
+                label.fontSize = 26;
+                label.rectTransform.sizeDelta = new Vector2(w, 100);
+                bar.Buttons[i] = b;
+                bar.Captions[i] = label;
+            }
+            var slot = ButtonWidget(barGo.transform, "PickupSlot", font, "", new Vector2(0f, 0.5f),
+                new Vector2(w * 0.5f + count * (w + gap), 0), new Vector2(w, 110));
+            var slotLabel = slot.GetComponentInChildren<Text>();
+            slotLabel.fontSize = 26;
+            slotLabel.rectTransform.sizeDelta = new Vector2(w, 100);
+            bar.SlotButton = slot;
+            bar.SlotCaption = slotLabel;
+            bar.SlotImage = slot.GetComponent<Image>();
+            bar.SlotImage.color = new Color(1f, 1f, 1f, 0.35f);
         }
 
         static Text Label(Transform parent, string name, Font font, int size, Vector2 anchor, Vector2 pos, string text)

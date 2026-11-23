@@ -271,6 +271,10 @@ GameObject:
   - component: {fileID: 6404078060694234400}
   - component: {fileID: 5573977892975104111}
   - component: {fileID: 3316933224602982837}
+  - component: {fileID: 3063053140561249133}
+  - component: {fileID: 2085733548387796967}
+  - component: {fileID: 3803384937600396460}
+  - component: {fileID: 1827374464397075863}
   m_Layer: 0
   m_Name: Player
   m_TagString: Untagged
@@ -344,3 +348,55 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5c6b9ec460ffc2649b314e53d8b6195c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: CardboardCrew.Game::CardboardCrew.Game.PlayerController
+--- !u!114 &3063053140561249133
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8591123694470362741}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a7efb3a3ef362ec4f94fe42387c3a7ae, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: CardboardCrew.Game::CardboardCrew.Game.BoosterController
+  Prefabs: {fileID: 11400000, guid: 6f2b61e348a2b93408e8937b87ed6d1f, type: 2}
+--- !u!114 &2085733548387796967
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8591123694470362741}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 10ce16f87cf7d334e941676c1bf0e8cb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: CardboardCrew.Game::CardboardCrew.Game.SpeedBoost
+  WindSprite: {fileID: 8605956544606621573, guid: 944da43b63b79f346bf4356d6e73aaf2, type: 3}
+--- !u!114 &3803384937600396460
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8591123694470362741}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 902e1afdbffe43440891449cf680d688, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: CardboardCrew.Game::CardboardCrew.Game.ItemPointers
+  ArrowSprite: {fileID: -765150924802650856, guid: de8408d4496358f4bb62762000db92ad, type: 3}
+--- !u!114 &1827374464397075863
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8591123694470362741}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7e1428010794edf4f9f19306ccb2f0cd, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: CardboardCrew.Game::CardboardCrew.Game.TurtleRide
+  RidePrefab: {fileID: 0}

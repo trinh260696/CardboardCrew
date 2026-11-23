@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 4533777722317376610}
   - component: {fileID: 5961929792937642565}
   - component: {fileID: 8964180114132403235}
+  - component: {fileID: 1848977236878805229}
   m_Layer: 0
   m_Name: Monster_Shark
   m_TagString: Untagged
@@ -76,6 +77,20 @@ MonoBehaviour:
   EyeHeight: 1
   CatchDistance: 1.2
   WaypointTolerance: 0.4
+--- !u!114 &1848977236878805229
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6384415023302600419}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2250d71dbb872cb47b4764e18a3bb002, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: CardboardCrew.Game::CardboardCrew.Game.StunVisual
+  StarsSprite: {fileID: 6326231466481203021, guid: f13124fc120b4594cb424faa36231a43, type: 3}
+  SpinDegreesPerSecond: 240
 --- !u!1 &8629006270314713123
 GameObject:
   m_ObjectHideFlags: 0

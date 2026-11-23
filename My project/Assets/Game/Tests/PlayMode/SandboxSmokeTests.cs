@@ -43,5 +43,47 @@ namespace CardboardCrew.Tests.PlayMode
             Assert.IsTrue(npcs.Where((n, i) => n != null && Vector3.Distance(n.transform.position, npcStart[i]) > 1f).Any(), "no NPC moved");
             Time.timeScale = 1f;
         }
+
+        [UnityTest]
+        public IEnumerator Sandbox_BoostersUsable_WithoutErrors()
+        {
+            Time.timeScale = 1f;
+            BoosterController.Store = new MemoryStore();
+            BoosterController.Ads = new FakeRewardedAds();
+            yield return SceneManager.LoadSceneAsync("Sandbox", LoadSceneMode.Single);
+            yield return null;
+            try
+            {
+                var booster = Object.FindAnyObjectByType<BoosterController>();
+                Assert.IsNotNull(booster);
+                Assert.IsNotNull(Object.FindAnyObjectByType<BoosterBar>());
+                Assert.AreEqual(MatchState.Playing, MatchController.Instance.Rules.State);
+
+                foreach (var k in BoosterCatalog.RewardedKinds)
+                {
+                    booster.Inventory.Add(k);
+                    Assert.IsTrue(booster.Use(k), "Use " + k);
+                    Assert.AreEqual(0, booster.Inventory.Count(k), k.ToString());
+                }
+                Assert.IsTrue(booster.PickUp(BoosterKind.Bomb));
+                Assert.IsTrue(booster.UseSlot());
+
+                Time.timeScale = 3f;
+                float end = Time.realtimeSinceStartup + 3f;
+                while (Time.realtimeSinceStartup < end) yield return null;
+            }
+            finally
+            {
+                Time.timeScale = 1f;
+                BoosterController.ResetDefaults();
+            }
+        }
+
+        sealed class MemoryStore : IBoosterStore
+        {
+            string _data = "";
+            public string Load() => _data;
+            public void Save(string data) => _data = data;
+        }
     }
 }
