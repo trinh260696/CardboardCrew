@@ -16,7 +16,21 @@ namespace CardboardCrew.Tests.PlayMode
         TestWorld _world;
 
         [SetUp] public void SetUp() { _world = new TestWorld(); _world.BakeNavMesh(); }
-        [TearDown] public void TearDown() => _world.Dispose(); // ResetAll also clears the fake markers
+        [TearDown] public void TearDown() { _world.Dispose(); Time.timeScale = 1f; } // ResetAll also clears the fake markers
+
+        /// <summary>
+        /// Real-time wait: MatchController freezes Time.timeScale when the player is caught, which would stall
+        /// scaled waits forever. Fails fast if the watched match leaves Playing.
+        /// </summary>
+        static IEnumerator Wait(float seconds, MatchController match = null)
+        {
+            float end = Time.realtimeSinceStartup + seconds;
+            while (Time.realtimeSinceStartup < end)
+            {
+                if (match != null) Assert.AreEqual(MatchState.Playing, match.Rules.State, "match ended while waiting");
+                yield return null;
+            }
+        }
 
         MonsterController Monster(int tier, Vector3 position, Vector3 facing)
         {
@@ -44,21 +58,21 @@ namespace CardboardCrew.Tests.PlayMode
         public IEnumerator Stun_StopsMonster_AndShowsStars()
         {
             var m = Patroller(1, new Vector3(-6, 0, 0), new Vector3(6, 0, 0));
-            yield return new WaitForSeconds(0.5f);
+            yield return Wait(0.5f);
             m.Stun(2f);
             yield return null;
             var visual = m.GetComponent<StunVisual>();
             Assert.IsNotNull(visual);
             Assert.IsTrue(m.IsStunned);
             var start = m.transform.position;
-            yield return new WaitForSeconds(1f);
+            yield return Wait(1f);
             Assert.Less(Flat(start, m.transform.position), 0.05f);
             Assert.IsTrue(visual.Visible);
-            yield return new WaitForSeconds(1.2f);
+            yield return Wait(1.2f);
             Assert.IsFalse(m.IsStunned);
             Assert.IsFalse(visual.Visible);
             var resumed = m.transform.position;
-            yield return new WaitForSeconds(0.5f);
+            yield return Wait(0.5f);
             Assert.Greater(Flat(resumed, m.transform.position), 0.05f);
         }
 
@@ -69,7 +83,7 @@ namespace CardboardCrew.Tests.PlayMode
             var player = _world.Player(Vector3.zero);
             var m = Monster(0, new Vector3(0, 0, 0.5f), Vector3.back);
             m.Stun(3f);
-            yield return new WaitForSeconds(2f);
+            yield return Wait(2f, match);
             Assert.AreEqual(MatchState.Playing, match.Rules.State);
             Assert.IsFalse(player.GetComponent<Hideable>().IsDead);
         }
@@ -81,9 +95,9 @@ namespace CardboardCrew.Tests.PlayMode
             var player = _world.Player(new Vector3(0, 0, 3));
             var m = Monster(0, Vector3.zero, Vector3.forward);
             ActorRegistry.Foods.Add(new FakeFood { Position = new Vector3(-6, 0, 0) });
-            yield return new WaitForSeconds(0.5f);
+            yield return Wait(0.5f, match);
             Assert.AreEqual(MonsterState.Eat, m.Brain.State);
-            yield return new WaitForSeconds(2.5f);
+            yield return Wait(2.5f, match);
             Assert.IsFalse(player.GetComponent<Hideable>().IsDead);
             Assert.AreEqual(MatchState.Playing, match.Rules.State);
         }
@@ -91,11 +105,11 @@ namespace CardboardCrew.Tests.PlayMode
         [UnityTest]
         public IEnumerator Food_DoesNotLureTier4()
         {
-            _world.Match();
+            var match = _world.Match();
             _world.Player(new Vector3(0, 0, 3));
             var m = Monster(4, Vector3.zero, Vector3.forward);
             ActorRegistry.Foods.Add(new FakeFood { Position = new Vector3(-6, 0, 0) });
-            yield return new WaitForSeconds(0.5f);
+            yield return Wait(0.5f, match);
             Assert.AreEqual(MonsterState.Chase, m.Brain.State);
         }
 
@@ -104,7 +118,7 @@ namespace CardboardCrew.Tests.PlayMode
         {
             var m = Monster(5, new Vector3(1, 0, 0), Vector3.forward);
             ActorRegistry.Bombs.Add(new FakeBomb { Position = Vector3.zero });
-            yield return new WaitForSeconds(2f);
+            yield return Wait(2f);
             Assert.Greater(Flat(m.transform.position, Vector3.zero), 3f);
         }
 
@@ -113,7 +127,7 @@ namespace CardboardCrew.Tests.PlayMode
         {
             var m = Monster(4, new Vector3(1, 0, 0), Vector3.forward);
             ActorRegistry.Bombs.Add(new FakeBomb { Position = Vector3.zero });
-            yield return new WaitForSeconds(2f);
+            yield return Wait(2f);
             Assert.Less(Flat(m.transform.position, Vector3.zero), 1.5f);
         }
 
@@ -121,8 +135,8 @@ namespace CardboardCrew.Tests.PlayMode
         {
             var m = Patroller(tier, new Vector3(-5, 0, 0), new Vector3(5, 0, 0));
             ActorRegistry.Traps.Add(new FakeTrap { Position = Vector3.zero });
-            float min = float.MaxValue, end = Time.time + 6f;
-            while (Time.time < end)
+            float min = float.MaxValue, end = Time.realtimeSinceStartup + 6f;
+            while (Time.realtimeSinceStartup < end)
             {
                 min = Mathf.Min(min, Flat(m.transform.position, Vector3.zero));
                 yield return null;
@@ -144,6 +158,24 @@ namespace CardboardCrew.Tests.PlayMode
             float min = 99f;
             yield return MinTrapDistance(6, d => min = d);
             Assert.Less(min, BoosterTuning.TrapTriggerRadius);
+        }
+
+        [UnityTest]
+        public IEnumerator Food_DoesNotRelureSameFood_ButLuresOtherFood()
+        {
+            var m = Monster(0, Vector3.zero, Vector3.forward);
+            var food = new FakeFood { Position = new Vector3(3, 0, 0) };
+            ActorRegistry.Foods.Add(food);
+            yield return Wait(0.5f);
+            Assert.AreEqual(MonsterState.Eat, m.Brain.State);
+            yield return Wait(BoosterTuning.FoodSeconds + 0.5f);
+            Assert.IsTrue(food.Available);
+            Assert.AreNotEqual(MonsterState.Eat, m.Brain.State, "monster finished eating but was lured to the same food again");
+            yield return Wait(1f);
+            Assert.AreNotEqual(MonsterState.Eat, m.Brain.State);
+            ActorRegistry.Foods.Add(new FakeFood { Position = new Vector3(-3, 0, 0) });
+            yield return Wait(0.5f);
+            Assert.AreEqual(MonsterState.Eat, m.Brain.State);
         }
 
         [UnityTest]

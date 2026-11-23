@@ -29,6 +29,8 @@ namespace CardboardCrew.Game
         CharacterAnimator _animator;
         Vector3 _facing;
         int _waypoint;
+        readonly HashSet<IFoodMarker> _eaten = new HashSet<IFoodMarker>();
+        IFoodMarker _eatingFood;
         readonly List<Vector3> _trapScratch = new List<Vector3>();
         readonly List<SeenTarget> _seen = new List<SeenTarget>();
 
@@ -45,6 +47,8 @@ namespace CardboardCrew.Game
         {
             TierData = tier;
             if (Brain != null) Brain.AttackLanded -= OnAttackLanded;
+            _eaten.Clear();
+            _eatingFood = null;
             Brain = new MonsterBrain(tier);
             Brain.AttackLanded += OnAttackLanded;
             if (_agent != null) _agent.speed = tier.MoveSpeed;
@@ -115,6 +119,8 @@ namespace CardboardCrew.Game
 
             TryLure();
             Brain.Tick(Time.deltaTime, TargetSelector.Choose(_seen));
+            // Once a meal ends (finished or interrupted) that food never lures this monster again.
+            if (_eatingFood != null && !Brain.IsEating) { _eaten.Add(_eatingFood); _eatingFood = null; }
 
             bool playerSeen = false;
             foreach (var s in _seen) if (s.Kind == TargetKind.Player) { playerSeen = true; break; }
@@ -168,11 +174,13 @@ namespace CardboardCrew.Game
             float bestDist = BoosterTuning.FoodLureRadius;
             foreach (var f in ActorRegistry.Foods)
             {
-                if (!f.Available) continue;
+                if (!f.Available || _eaten.Contains(f)) continue;
                 float d = FlatDistance(f.Position, transform.position);
                 if (d <= bestDist) { bestDist = d; best = f; }
             }
-            if (best != null) Brain.Lure(best.Position, BoosterTuning.FoodSeconds);
+            if (best == null) return;
+            Brain.Lure(best.Position, BoosterTuning.FoodSeconds);
+            if (Brain.IsEating) _eatingFood = best;
         }
 
         /// <summary>Applies booster avoidance on top of the brain's destination: bombs first, then trap detours.</summary>
