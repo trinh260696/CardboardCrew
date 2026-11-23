@@ -1,3 +1,4 @@
+using CardboardCrew.Core;
 using NUnit.Framework;
 
 namespace CardboardCrew.Tests.EditMode
@@ -5,9 +6,9 @@ namespace CardboardCrew.Tests.EditMode
     public class SmokeTests
     {
         [Test]
-        public void TestRunnerWorks()
+        public void CoreAssemblyLoads()
         {
-            Assert.Pass();
+            Assert.IsNotNull(typeof(MatchRules));
         }
     }
 }
