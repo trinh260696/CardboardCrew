@@ -15,6 +15,7 @@ namespace CardboardCrew.EditorTools
         public static void GenerateAll()
         {
             GenerateTiers();
+            GenerateNpcSkills();
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
         }
@@ -26,6 +27,13 @@ namespace CardboardCrew.EditorTools
                 var path = $"{DataRoot}/Tiers/Tier{level}.asset";
                 CreateIfMissing<MonsterTierProfile>(path, p => p.Data = MonsterTierDefaults.For(level));
             }
+        }
+
+        public static void GenerateNpcSkills()
+        {
+            CreateIfMissing<NpcSkillProfile>($"{DataRoot}/Npc/NpcSkill_Low.asset", p => p.Data = NpcSkillData.Low());
+            CreateIfMissing<NpcSkillProfile>($"{DataRoot}/Npc/NpcSkill_Mid.asset", p => p.Data = NpcSkillData.Mid());
+            CreateIfMissing<NpcSkillProfile>($"{DataRoot}/Npc/NpcSkill_High.asset", p => p.Data = NpcSkillData.High());
         }
 
         internal static T CreateIfMissing<T>(string path, System.Action<T> init) where T : ScriptableObject
