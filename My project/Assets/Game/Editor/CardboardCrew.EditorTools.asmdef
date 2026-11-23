@@ -1,0 +1,16 @@
+{
+    "name": "CardboardCrew.EditorTools",
+    "rootNamespace": "CardboardCrew.EditorTools",
+    "references": [
+        "CardboardCrew.Core",
+        "CardboardCrew.Game",
+        "spine-unity",
+        "Unity.AI.Navigation",
+        "Unity.InputSystem",
+        "Unity.TextMeshPro",
+        "UnityEngine.UI",
+        "Unity.RenderPipelines.Universal.Runtime",
+        "Unity.RenderPipelines.Core.Runtime"
+    ],
+    "includePlatforms": ["Editor"]
+}

@@ -1,0 +1,13 @@
+{
+    "name": "CardboardCrew.Game",
+    "rootNamespace": "CardboardCrew.Game",
+    "references": [
+        "CardboardCrew.Core",
+        "spine-unity",
+        "Unity.AI.Navigation",
+        "Unity.InputSystem",
+        "Unity.TextMeshPro",
+        "UnityEngine.UI"
+    ],
+    "autoReferenced": true
+}

@@ -1,0 +1,7 @@
+{
+    "name": "CardboardCrew.Core",
+    "rootNamespace": "CardboardCrew.Core",
+    "references": [],
+    "autoReferenced": true,
+    "noEngineReferences": false
+}
