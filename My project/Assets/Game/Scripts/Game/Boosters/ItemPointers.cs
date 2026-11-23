@@ -18,9 +18,8 @@ namespace CardboardCrew.Game
         {
             get
             {
-                if (_remaining <= 0f) return 0;
                 int n = 0;
-                foreach (var c in ActorRegistry.Items) if (c != null && !c.Taken) n++;
+                foreach (var t in _arrows.Values) if (t != null && t.gameObject.activeSelf) n++;
                 return n;
             }
         }
@@ -47,7 +46,7 @@ namespace CardboardCrew.Game
                 if (pair.Key == null || pair.Key.Taken || _remaining <= 0f) _stale.Add(pair.Key);
             foreach (var key in _stale)
             {
-                if (_arrows.TryGetValue(key, out var t) && t != null) Destroy(t.gameObject);
+                if (_arrows.TryGetValue(key, out var t) && t != null) Discard(t);
                 _arrows.Remove(key);
             }
             if (_remaining <= 0f) return;
@@ -69,6 +68,13 @@ namespace CardboardCrew.Game
             }
         }
 
+        // Deactivate first: Destroy only takes effect at the end of the frame.
+        static void Discard(Transform t)
+        {
+            t.gameObject.SetActive(false);
+            Destroy(t.gameObject);
+        }
+
         Transform MakeArrow()
         {
             var go = new GameObject("ItemArrow");
@@ -80,7 +86,7 @@ namespace CardboardCrew.Game
 
         void OnDestroy()
         {
-            foreach (var t in _arrows.Values) if (t != null) Destroy(t.gameObject);
+            foreach (var t in _arrows.Values) if (t != null) Discard(t);
             _arrows.Clear();
         }
     }

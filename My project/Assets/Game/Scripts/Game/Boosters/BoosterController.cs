@@ -14,6 +14,8 @@ namespace CardboardCrew.Game
         public BoosterInventory Inventory { get; private set; }
 
         Hideable _body;
+        bool _adPending;
+        float _timeScaleBeforeAd = 1f;
 
         public static void ResetDefaults()
         {
@@ -87,23 +89,49 @@ namespace CardboardCrew.Game
         /// <summary>Shows a rewarded ad (game paused meanwhile); on reward adds one <paramref name="k"/> and saves.</summary>
         public void WatchAdFor(BoosterKind k, Action<bool> done)
         {
-            if (BoosterCatalog.GroupOf(k) != BoosterGroup.Rewarded || Ads == null || !Ads.IsAvailable)
+            var ads = Ads;
+            if (_adPending || BoosterCatalog.GroupOf(k) != BoosterGroup.Rewarded || ads == null || !ads.IsAvailable)
             {
                 done?.Invoke(false);
                 return;
             }
-            float previous = Time.timeScale;
+            _adPending = true;
+            _timeScaleBeforeAd = Time.timeScale;
             Time.timeScale = 0f;
-            Ads.Show(rewarded =>
+            try
             {
-                Time.timeScale = previous;
-                if (rewarded)
+                ads.Show(rewarded =>
                 {
-                    Inventory.Add(k);
-                    Save();
+                    if (!_adPending) return; // already finished (or controller destroyed)
+                    EndAd();
+                    if (rewarded)
+                    {
+                        Inventory.Add(k);
+                        Save();
+                    }
+                    done?.Invoke(rewarded);
+                });
+            }
+            catch (Exception e)
+            {
+                Debug.LogException(e);
+                if (_adPending)
+                {
+                    EndAd();
+                    done?.Invoke(false);
                 }
-                done?.Invoke(rewarded);
-            });
+            }
+        }
+
+        void EndAd()
+        {
+            _adPending = false;
+            Time.timeScale = _timeScaleBeforeAd;
+        }
+
+        void OnDestroy()
+        {
+            if (_adPending) EndAd();
         }
 
         void Save() => Store.Save(Inventory.Serialize());
