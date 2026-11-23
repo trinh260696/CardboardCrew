@@ -1,0 +1,17 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e6c19e5ccfd681b41a6b324acc1ba4f2, type: 3}
+  m_Name: Sandbox
+  m_EditorClassIdentifier: CardboardCrew.Game::CardboardCrew.Game.LevelDefinition
+  TimeLimitSeconds: 120
+  TargetItems: 12
+  NpcSkill: {fileID: 11400000, guid: 884866290c734f34299c68561d50dbd3, type: 2}
