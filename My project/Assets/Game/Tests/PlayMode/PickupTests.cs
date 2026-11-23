@@ -89,10 +89,13 @@ namespace CardboardCrew.Tests.PlayMode
         public IEnumerator Pickup_IgnoredByNpc()
         {
             _world.Match();
-            _world.NpcBody(Vector3.zero);
+            // The NPC even has a BoosterController, so only the player-only Kind check can keep it out.
+            var npc = _world.NpcBody(Vector3.zero);
+            var npcBoosters = npc.gameObject.AddComponent<BoosterController>();
             var pickup = Pickup(BoosterKind.Bomb, new Vector3(0.3f, 0, 0));
             yield return Wait(0.5f);
             Assert.IsTrue(pickup.gameObject.activeSelf);
+            Assert.IsNull(npcBoosters.Inventory.Slot);
         }
 
         [UnityTest]
