@@ -5,8 +5,13 @@ using UnityEngine;
 namespace CardboardCrew.Game
 {
     /// <summary>Runs <see cref="MatchRules"/> for the current scene and freezes the game when the match ends.</summary>
+    /// <remarks>Runs after other scripts so pickups made this frame count before the timer is ticked.</remarks>
+    [DefaultExecutionOrder(100)]
     public sealed class MatchController : MonoBehaviour
     {
+        /// <summary>When the player is caught the match is lost at once, but the freeze waits for the death animation.</summary>
+        public const float CaughtFreezeDelaySeconds = 1f;
+
         public static MatchController Instance { get; private set; }
 
         public LevelDefinition Level;
@@ -45,6 +50,20 @@ namespace CardboardCrew.Game
         public void OnPlayerCaught() => Rules?.PlayerCaught();
 
         void OnStateChanged(MatchState state)
+        {
+            if (state == MatchState.Lost && Rules.LoseReason == LoseReason.PlayerCaught)
+                StartCoroutine(FreezeAfter(CaughtFreezeDelaySeconds, state));
+            else
+                Freeze(state);
+        }
+
+        System.Collections.IEnumerator FreezeAfter(float seconds, MatchState state)
+        {
+            yield return new WaitForSecondsRealtime(seconds);
+            Freeze(state);
+        }
+
+        void Freeze(MatchState state)
         {
             Time.timeScale = 0f;
             Ended?.Invoke(state);

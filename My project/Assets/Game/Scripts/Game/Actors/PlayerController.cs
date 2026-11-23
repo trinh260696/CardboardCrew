@@ -1,4 +1,3 @@
-using System.Collections;
 using CardboardCrew.Core;
 using UnityEngine;
 using UnityEngine.AI;
@@ -11,8 +10,6 @@ namespace CardboardCrew.Game
     {
         public const float BaseSpeed = 3.5f;
         public const float BoxSpeedFactor = 0.5f;
-        /// <summary>Time for the death animation to play before the match is lost.</summary>
-        public const float DeathDelaySeconds = 1f;
 
         NavMeshAgent _agent;
         Hideable _body;
@@ -97,11 +94,9 @@ namespace CardboardCrew.Game
             _animator.SetFacing(move.x);
         }
 
-        void OnDied() => StartCoroutine(LoseAfterDeathAnimation());
-
-        IEnumerator LoseAfterDeathAnimation()
+        // The match is lost at once (so a later pickup cannot win it); MatchController delays only the freeze.
+        void OnDied()
         {
-            yield return new WaitForSeconds(DeathDelaySeconds);
             if (MatchController.Instance != null) MatchController.Instance.OnPlayerCaught();
         }
     }

@@ -83,7 +83,11 @@ namespace CardboardCrew.Game
 
             Brain.Tick(Time.deltaTime, TargetSelector.Choose(_seen));
 
-            if (Brain.State == MonsterState.Chase && contact != null)
+            bool playerSeen = false;
+            foreach (var s in _seen) if (s.Kind == TargetKind.Player) { playerSeen = true; break; }
+
+            // A monster chasing a visible player does not stop for an NPC it brushes against.
+            if (Brain.State == MonsterState.Chase && contact != null && (contact.Kind == TargetKind.Player || !playerSeen))
             {
                 // Hit whoever is in reach, preferring the player; the brain then commits to that victim.
                 Brain.Tick(0f, new SeenTarget(contact.Id, contact.Kind, contact.transform.position, 0f));
