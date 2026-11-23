@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 48dd2538ede59c24f8a939176a0447e2, type: 3}
+  m_Name: Tier4
+  m_EditorClassIdentifier: CardboardCrew.Game::CardboardCrew.Game.MonsterTierProfile
+  Data:
+    Level: 4
+    MoveSpeed: 2
+    SightRange: 8
+    SightAngleDegrees: 100
+    SearchSeconds: 4
+    BlindedByBox: 1
+    LuredByFood: 0
+    AvoidsBombs: 0
+    FooledByTraps: 1
+    SeesThroughHiding: 0
