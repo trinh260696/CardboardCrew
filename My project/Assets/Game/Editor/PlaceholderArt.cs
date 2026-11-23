@@ -23,6 +23,8 @@ namespace CardboardCrew.EditorTools
             ["crate"] = Crate,
             ["well"] = Well,
             ["wardrobe"] = Wardrobe,
+            ["wind"] = Wind,
+            ["arrow"] = Arrow,
         };
 
         public static IEnumerable<string> Names => Painters.Keys;
@@ -113,6 +115,26 @@ namespace CardboardCrew.EditorTools
             if (d > 0.36f) return null;
             if (d > 0.26f) return new Color32(140, 140, 150, 255);
             return new Color32(30, 60, 110, 255);
+        });
+
+        static void Wind(Color32[] p) => Fill(p, (u, v) =>
+        {
+            // Three tapering streaks pointing up (the trail is laid flat behind the runner).
+            foreach (float x in new[] { 0.28f, 0.5f, 0.72f })
+            {
+                float w = 0.05f * (1f - v * 0.7f);
+                if (Mathf.Abs(u - x) < w && v > 0.1f && v < 0.9f) return new Color32(220, 240, 255, (byte)(230 - v * 150));
+            }
+            return null;
+        });
+
+        static void Arrow(Color32[] p) => Fill(p, (u, v) =>
+        {
+            // Up-pointing arrow: triangle head over a short shaft.
+            bool head = v >= 0.5f && v <= 0.92f && Mathf.Abs(u - 0.5f) <= (0.92f - v) * 0.6f + 0.001f;
+            bool shaft = InRect(u, v, 0.42f, 0.12f, 0.58f, 0.5f);
+            if (!head && !shaft) return null;
+            return new Color32(240, 190, 30, 255);
         });
 
         static void Wardrobe(Color32[] p) => Fill(p, (u, v) =>

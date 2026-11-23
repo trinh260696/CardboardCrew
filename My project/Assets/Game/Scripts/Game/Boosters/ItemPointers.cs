@@ -1,0 +1,87 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace CardboardCrew.Game
+{
+    /// <summary>Map reveal: an arrow around the player pointing at every item that is still on the map.</summary>
+    public sealed class ItemPointers : MonoBehaviour
+    {
+        public const float Radius = 1.5f;
+
+        public Sprite ArrowSprite;
+
+        float _remaining;
+        readonly Dictionary<Collectible, Transform> _arrows = new Dictionary<Collectible, Transform>();
+        readonly List<Collectible> _stale = new List<Collectible>();
+
+        public int ActivePointers
+        {
+            get
+            {
+                if (_remaining <= 0f) return 0;
+                int n = 0;
+                foreach (var c in ActorRegistry.Items) if (c != null && !c.Taken) n++;
+                return n;
+            }
+        }
+
+        public void Show(float seconds)
+        {
+            if (seconds <= 0f) return;
+            _remaining += seconds;
+            Refresh();
+        }
+
+        void Update()
+        {
+            if (_remaining <= 0f) return;
+            _remaining -= Time.deltaTime;
+            if (_remaining <= 0f) _remaining = 0f;
+            Refresh();
+        }
+
+        void Refresh()
+        {
+            _stale.Clear();
+            foreach (var pair in _arrows)
+                if (pair.Key == null || pair.Key.Taken || _remaining <= 0f) _stale.Add(pair.Key);
+            foreach (var key in _stale)
+            {
+                if (_arrows.TryGetValue(key, out var t) && t != null) Destroy(t.gameObject);
+                _arrows.Remove(key);
+            }
+            if (_remaining <= 0f) return;
+
+            foreach (var item in ActorRegistry.Items)
+            {
+                if (item == null || item.Taken) continue;
+                if (!_arrows.TryGetValue(item, out var arrow) || arrow == null)
+                {
+                    arrow = MakeArrow();
+                    _arrows[item] = arrow;
+                }
+                var dir = item.transform.position - transform.position;
+                dir.y = 0f;
+                if (dir.sqrMagnitude < 1e-6f) dir = Vector3.forward;
+                dir.Normalize();
+                arrow.position = transform.position + dir * Radius + Vector3.up * 0.06f;
+                arrow.rotation = Quaternion.Euler(0f, Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg, 0f) * Quaternion.Euler(90f, 0f, 0f);
+            }
+        }
+
+        Transform MakeArrow()
+        {
+            var go = new GameObject("ItemArrow");
+            var sr = go.AddComponent<SpriteRenderer>();
+            sr.sprite = ArrowSprite != null ? ArrowSprite : FallbackSprite.Get();
+            sr.color = new Color(1f, 0.85f, 0.2f, 1f);
+            return go.transform;
+        }
+
+        void OnDestroy()
+        {
+            foreach (var t in _arrows.Values) if (t != null) Destroy(t.gameObject);
+            _arrows.Clear();
+        }
+    }
+}

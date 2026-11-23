@@ -16,7 +16,21 @@ namespace CardboardCrew.Game
         CharacterAnimator _animator;
         GameControls _controls;
 
-        public float CurrentSpeed => _body.UnderBox ? BaseSpeed * BoxSpeedFactor : BaseSpeed;
+        readonly System.Collections.Generic.List<ISpeedModifier> _modifiers = new System.Collections.Generic.List<ISpeedModifier>();
+
+        /// <summary>Product of every <see cref="ISpeedModifier"/> on this player (1 when there are none).</summary>
+        public float SpeedMultiplier
+        {
+            get
+            {
+                GetComponents(_modifiers);
+                float m = 1f;
+                foreach (var mod in _modifiers) m *= mod.SpeedMultiplier;
+                return m;
+            }
+        }
+
+        public float CurrentSpeed => BaseSpeed * SpeedMultiplier * (_body.UnderBox ? BoxSpeedFactor : 1f);
 
         /// <summary>True when standing next to a free hiding spot (or already hiding, so the button means "come out").</summary>
         public bool CanHide => _body.InHiding || NearestFreeSpot() != null;

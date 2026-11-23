@@ -1,0 +1,177 @@
+using System.Collections;
+using CardboardCrew.Core;
+using CardboardCrew.Game;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.TestTools;
+
+namespace CardboardCrew.Tests.PlayMode
+{
+    public class BoosterEffectTests
+    {
+        sealed class MemoryStore : IBoosterStore
+        {
+            public string Data = "";
+            public string Load() => Data;
+            public void Save(string data) => Data = data;
+        }
+
+        TestWorld _world;
+        MemoryStore _store;
+        FakeRewardedAds _ads;
+
+        [SetUp]
+        public void SetUp()
+        {
+            _world = new TestWorld();
+            _world.BakeNavMesh();
+            _store = new MemoryStore();
+            _ads = new FakeRewardedAds();
+            BoosterController.Store = _store;
+            BoosterController.Ads = _ads;
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            _world.Dispose();
+            BoosterController.ResetDefaults();
+            Time.timeScale = 1f;
+        }
+
+        BoosterController WithBoosters(PlayerController player) => player.gameObject.AddComponent<BoosterController>();
+
+        [UnityTest]
+        public IEnumerator SpeedBoost_DoublesSpeed_ThenEnds()
+        {
+            _world.Match();
+            var player = _world.Player(Vector3.zero);
+            var boosters = WithBoosters(player);
+            boosters.Inventory.Add(BoosterKind.SpeedBoost);
+            Assert.IsTrue(boosters.Use(BoosterKind.SpeedBoost));
+            Assert.AreEqual(7f, player.CurrentSpeed, 0.001f);
+            yield return new WaitForSeconds(8.2f);
+            Assert.AreEqual(3.5f, player.CurrentSpeed, 0.001f);
+        }
+
+        [UnityTest]
+        public IEnumerator SpeedBoost_UnderBox_IsStillHalved()
+        {
+            _world.Match();
+            var player = _world.Player(Vector3.zero);
+            var boosters = WithBoosters(player);
+            boosters.Inventory.Add(BoosterKind.SpeedBoost);
+            Assert.IsTrue(boosters.Use(BoosterKind.SpeedBoost));
+            player.ToggleBox();
+            Assert.AreEqual(3.5f, player.CurrentSpeed, 0.001f);
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator TimeFreeze_StopsClock()
+        {
+            var match = _world.Match(5, 60f);
+            var player = _world.Player(Vector3.zero);
+            var boosters = WithBoosters(player);
+            boosters.Inventory.Add(BoosterKind.TimeFreeze);
+            Assert.IsTrue(boosters.Use(BoosterKind.TimeFreeze));
+            yield return new WaitForSeconds(1f);
+            Assert.That(match.Rules.TimeLeft, Is.InRange(59.95f, 60f));
+        }
+
+        [UnityTest]
+        public IEnumerator MapReveal_PointsAtRemainingItems()
+        {
+            _world.Match(5, 60f);
+            var player = _world.Player(Vector3.zero);
+            var a = _world.Item(new Vector3(5, 0, 5));
+            _world.Item(new Vector3(-5, 0, 5));
+            _world.Item(new Vector3(5, 0, -5));
+            var boosters = WithBoosters(player);
+            boosters.Inventory.Add(BoosterKind.MapReveal);
+            Assert.IsTrue(boosters.Use(BoosterKind.MapReveal));
+            var pointers = player.GetComponent<ItemPointers>();
+            Assert.AreEqual(3, pointers.ActivePointers);
+            Assert.IsTrue(a.TryCollect(player.GetComponent<Hideable>()));
+            yield return null;
+            Assert.AreEqual(2, pointers.ActivePointers);
+            yield return new WaitForSeconds(10.2f);
+            Assert.AreEqual(0, pointers.ActivePointers);
+        }
+
+        [UnityTest]
+        public IEnumerator UseBooster_AfterMatchEnded_DoesNothing()
+        {
+            var match = _world.Match();
+            var player = _world.Player(Vector3.zero);
+            var boosters = WithBoosters(player);
+            boosters.Inventory.Add(BoosterKind.TimeFreeze);
+            match.Rules.PlayerCaught();
+            Assert.IsFalse(boosters.Use(BoosterKind.TimeFreeze));
+            Assert.AreEqual(1, boosters.Inventory.Count(BoosterKind.TimeFreeze));
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator UseBooster_WithNone_ReturnsFalse()
+        {
+            _world.Match();
+            var player = _world.Player(Vector3.zero);
+            var boosters = WithBoosters(player);
+            Assert.IsFalse(boosters.Use(BoosterKind.SpeedBoost));
+            Assert.AreEqual(3.5f, player.CurrentSpeed, 0.001f);
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator UseTrap_WithoutPrefab_ReturnsFalseAndKeepsCount()
+        {
+            _world.Match();
+            var player = _world.Player(Vector3.zero);
+            var boosters = WithBoosters(player);
+            boosters.Inventory.Add(BoosterKind.TrapBat);
+            Assert.IsFalse(boosters.Use(BoosterKind.TrapBat));
+            Assert.AreEqual(1, boosters.Inventory.Count(BoosterKind.TrapBat));
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator WatchAd_GrantsAndSaves_AndRestoresTimeScale()
+        {
+            _world.Match();
+            var player = _world.Player(Vector3.zero);
+            var boosters = WithBoosters(player);
+            bool? result = null;
+            boosters.WatchAdFor(BoosterKind.TrapBat, ok => result = ok);
+            yield return null;
+            Assert.AreEqual(true, result);
+            Assert.AreEqual(1, boosters.Inventory.Count(BoosterKind.TrapBat));
+            StringAssert.Contains("TrapBat=1", _store.Load());
+            Assert.AreEqual(1f, Time.timeScale);
+        }
+
+        [UnityTest]
+        public IEnumerator WatchAd_Failed_GrantsNothing()
+        {
+            _world.Match();
+            var player = _world.Player(Vector3.zero);
+            var boosters = WithBoosters(player);
+            _ads.NextResult = false;
+            boosters.WatchAdFor(BoosterKind.TrapBat, null);
+            yield return null;
+            Assert.AreEqual(0, boosters.Inventory.Count(BoosterKind.TrapBat));
+            Assert.AreEqual(1f, Time.timeScale);
+        }
+
+        [UnityTest]
+        public IEnumerator Inventory_LoadsFromStore()
+        {
+            _store.Data = "MapReveal=2";
+            _world.Match();
+            var player = _world.Player(Vector3.zero);
+            var boosters = WithBoosters(player);
+            Assert.AreEqual(2, boosters.Inventory.Count(BoosterKind.MapReveal));
+            yield return null;
+        }
+    }
+}
