@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace CardboardCrew.Core
 {
-    public enum MonsterState { Patrol, Chase, Search, Attack, Stunned }
+    public enum MonsterState { Patrol, Chase, Search, Attack, Stunned, Eat }
 
     /// <summary>
     /// Monster decision state machine (design 5.4). The controller feeds it the target chosen this frame
@@ -33,6 +33,11 @@ namespace CardboardCrew.Core
             switch (State)
             {
                 case MonsterState.Stunned:
+                    _timer -= dt;
+                    if (_timer <= 0f) EnterPatrol();
+                    return;
+
+                case MonsterState.Eat:
                     _timer -= dt;
                     if (_timer <= 0f) EnterPatrol();
                     return;
@@ -83,11 +88,23 @@ namespace CardboardCrew.Core
             _timer = AttackSeconds;
         }
 
-        public void Stun(float seconds)
+        public bool IsEating => State == MonsterState.Eat;
+
+        public void Lure(Vector3 food, float seconds)
         {
-            State = MonsterState.Stunned;
+            if (!_tier.LuredByFood) return;
+            if (State == MonsterState.Stunned || State == MonsterState.Attack) return;
+            State = MonsterState.Eat;
+            LastKnownPosition = food;
             TargetId = null;
             _timer = seconds;
+        }
+
+        public void Stun(float seconds)
+        {
+            _timer = State == MonsterState.Stunned ? Math.Max(_timer, seconds) : seconds;
+            State = MonsterState.Stunned;
+            TargetId = null;
         }
 
         void EnterPatrol()
