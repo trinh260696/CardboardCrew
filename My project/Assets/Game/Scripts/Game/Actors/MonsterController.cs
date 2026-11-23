@@ -29,6 +29,7 @@ namespace CardboardCrew.Game
         CharacterAnimator _animator;
         Vector3 _facing;
         int _waypoint;
+        readonly List<Vector3> _trapScratch = new List<Vector3>();
         readonly List<SeenTarget> _seen = new List<SeenTarget>();
 
         void Awake()
@@ -51,6 +52,37 @@ namespace CardboardCrew.Game
 
         void OnEnable() { if (!ActorRegistry.Monsters.Contains(this)) ActorRegistry.Monsters.Add(this); }
         void OnDisable() => ActorRegistry.Monsters.Remove(this);
+
+        public const float KnockbackDistance = 1.5f;
+        public const float EatReachDistance = 0.8f;
+
+        public bool IsStunned => Brain != null && Brain.State == MonsterState.Stunned;
+
+        public void Stun(float seconds)
+        {
+            if (Brain == null) return;
+            Brain.Stun(seconds);
+            if (_agent != null && _agent.isOnNavMesh)
+            {
+                _agent.isStopped = true;
+                _agent.velocity = Vector3.zero;
+            }
+            var visual = GetComponent<StunVisual>();
+            if (visual == null) visual = gameObject.AddComponent<StunVisual>();
+            visual.Show();
+            if (_animator != null) _animator.Play(AnimKey.Stunned, true);
+        }
+
+        /// <summary>Shove the monster 1.5 m away from <paramref name="from"/> (onto the NavMesh), then stun it.</summary>
+        public void Knockback(Vector3 from, float seconds)
+        {
+            var away = Flat(transform.position - from);
+            if (away.sqrMagnitude < 1e-6f || float.IsNaN(away.x)) away = -_facing;
+            var target = transform.position + away * KnockbackDistance;
+            if (_agent != null && _agent.isOnNavMesh && NavMesh.SamplePosition(target, out var hit, 2f, NavMesh.AllAreas))
+                _agent.Warp(hit.position);
+            Stun(seconds);
+        }
 
         public bool CanSeeNow(Hideable target)
         {
@@ -81,6 +113,7 @@ namespace CardboardCrew.Game
                 if (touching && (contact == null || h.Kind == TargetKind.Player)) contact = h;
             }
 
+            TryLure();
             Brain.Tick(Time.deltaTime, TargetSelector.Choose(_seen));
 
             bool playerSeen = false;
@@ -108,6 +141,10 @@ namespace CardboardCrew.Game
                 case MonsterState.Search:
                     Move(Brain.LastKnownPosition, Brain.State == MonsterState.Chase ? AnimKey.Run : AnimKey.Walk);
                     break;
+                case MonsterState.Eat:
+                    if (FlatDistance(Brain.LastKnownPosition, transform.position) <= EatReachDistance) Stop(AnimKey.Eat, true);
+                    else Move(Brain.LastKnownPosition, AnimKey.Walk);
+                    break;
                 case MonsterState.Attack:
                     Stop(AnimKey.Attack, false);
                     break;
@@ -120,6 +157,44 @@ namespace CardboardCrew.Game
             v.y = 0f;
             if (v.sqrMagnitude > 0.01f) _facing = v.normalized;
             if (_animator != null) _animator.SetFacing(v.x);
+        }
+
+        /// <summary>Low-tier monsters drop everything for available food within lure range.</summary>
+        void TryLure()
+        {
+            if (!TierData.LuredByFood || Brain.IsEating) return;
+            if (Brain.State == MonsterState.Stunned || Brain.State == MonsterState.Attack) return;
+            IFoodMarker best = null;
+            float bestDist = BoosterTuning.FoodLureRadius;
+            foreach (var f in ActorRegistry.Foods)
+            {
+                if (!f.Available) continue;
+                float d = FlatDistance(f.Position, transform.position);
+                if (d <= bestDist) { bestDist = d; best = f; }
+            }
+            if (best != null) Brain.Lure(best.Position, BoosterTuning.FoodSeconds);
+        }
+
+        /// <summary>Applies booster avoidance on top of the brain's destination: bombs first, then trap detours.</summary>
+        Vector3? Avoid(Vector3? destination)
+        {
+            if (TierData.AvoidsBombs)
+            {
+                foreach (var b in ActorRegistry.Bombs)
+                {
+                    if (!b.Armed) continue;
+                    var escape = BombAvoidance.EscapePoint(transform.position, b.Position, b.Radius);
+                    if (escape.HasValue) return escape;
+                }
+            }
+            if (!TierData.FooledByTraps && destination.HasValue)
+            {
+                _trapScratch.Clear();
+                foreach (var t in ActorRegistry.Traps) if (t.Armed) _trapScratch.Add(t.Position);
+                var detour = TrapAvoidance.Detour(transform.position, destination.Value, _trapScratch, BoosterTuning.TrapTriggerRadius + 0.3f);
+                if (detour.HasValue) return detour;
+            }
+            return destination;
         }
 
         Vector3? NextWaypoint()
@@ -138,6 +213,7 @@ namespace CardboardCrew.Game
         void Move(Vector3? destination, AnimKey anim)
         {
             if (!_agent.isOnNavMesh) return;
+            destination = Avoid(destination);
             if (destination == null) { Stop(AnimKey.Idle, true); return; }
             _agent.isStopped = false;
             _agent.SetDestination(destination.Value);

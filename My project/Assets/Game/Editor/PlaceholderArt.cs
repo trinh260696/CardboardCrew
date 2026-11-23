@@ -25,6 +25,7 @@ namespace CardboardCrew.EditorTools
             ["wardrobe"] = Wardrobe,
             ["wind"] = Wind,
             ["arrow"] = Arrow,
+            ["stars"] = Stars,
         };
 
         public static IEnumerable<string> Names => Painters.Keys;
@@ -135,6 +136,19 @@ namespace CardboardCrew.EditorTools
             bool shaft = InRect(u, v, 0.42f, 0.12f, 0.58f, 0.5f);
             if (!head && !shaft) return null;
             return new Color32(240, 190, 30, 255);
+        });
+
+        static void Stars(Color32[] p) => Fill(p, (u, v) =>
+        {
+            // Three small four-point stars on a ring (spun above a stunned monster's head).
+            for (int i = 0; i < 3; i++)
+            {
+                float a = i * 2.0944f + 1.5708f;
+                float cx = 0.5f + Mathf.Cos(a) * 0.3f, cy = 0.5f + Mathf.Sin(a) * 0.3f;
+                float dx = Mathf.Abs(u - cx), dy = Mathf.Abs(v - cy);
+                if (Mathf.Sqrt(dx) + Mathf.Sqrt(dy) < 0.3f) return new Color32(255, 220, 40, 255);
+            }
+            return null;
         });
 
         static void Wardrobe(Color32[] p) => Fill(p, (u, v) =>
