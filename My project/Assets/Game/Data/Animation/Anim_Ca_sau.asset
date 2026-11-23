@@ -1,0 +1,72 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 79c97dbcdf6d6184e8395f3f41406ef2, type: 3}
+  m_Name: Anim_Ca_sau
+  m_EditorClassIdentifier: CardboardCrew.Game::CardboardCrew.Game.AnimationProfile
+  Entries:
+  - Key: 0
+    Candidates:
+    - idle
+  - Key: 1
+    Candidates:
+    - walk
+    - walk2
+    - run
+  - Key: 2
+    Candidates:
+    - run
+    - run2
+    - run1
+    - walk
+  - Key: 3
+    Candidates:
+    - run_scare
+    - scare
+    - scare2
+    - shock
+    - shocked
+  - Key: 4
+    Candidates:
+    - shocked
+    - shock
+    - scare
+    - burned
+    - idle
+  - Key: 5
+    Candidates:
+    - attack
+    - attack1
+    - attack2
+    - shock
+    - angry
+  - Key: 6
+    Candidates:
+    - die
+    - lose
+    - lose_burned
+    - cry
+    - scare
+  - Key: 7
+    Candidates:
+    - win
+    - happy
+    - vay_tay
+    - ok
+  - Key: 8
+    Candidates:
+    - lose
+    - cry
+    - scare
+  - Key: 9
+    Candidates:
+    - eat
+    - eat_pho_mai
