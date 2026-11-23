@@ -73,11 +73,57 @@ namespace CardboardCrew.Game
             return true;
         }
 
-        /// <summary>Uses the pickup slot. Slot effects arrive in later tasks; for now it only consumes the slot.</summary>
+        /// <summary>Uses the pickup slot and applies its effect (bomb, wand, poison smoke, food). False when empty or not allowed now.</summary>
         public bool UseSlot()
         {
             if (!CanAct()) return false;
-            return Inventory.TryUseSlot(out _);
+            if (!Inventory.TryUseSlot(out var kind)) return false;
+            switch (kind)
+            {
+                case BoosterKind.Bomb:
+                    PlaceAtFeet(Prefabs != null ? Prefabs.BombPrefab : null, "Bomb", typeof(Bomb));
+                    break;
+                case BoosterKind.Food:
+                    PlaceAtFeet(Prefabs != null ? Prefabs.FoodPrefab : null, "Food", typeof(Food));
+                    break;
+                case BoosterKind.Wand:
+                    StunMonsters(BoosterTuning.WandStunSeconds, true);
+                    break;
+                case BoosterKind.PoisonSmoke:
+                    StunMonsters(BoosterTuning.SmokeStunSeconds, false);
+                    new GameObject("PoisonSmokeScreen").AddComponent<SmokeScreen>();
+                    break;
+            }
+            return true;
+        }
+
+        void PlaceAtFeet(GameObject prefab, string objectName, Type fallback)
+        {
+            var pos = transform.position;
+            pos.y = 0f;
+            if (prefab != null) Instantiate(prefab, pos, Quaternion.identity);
+            else new GameObject(objectName, fallback).transform.position = pos;
+        }
+
+        void StunMonsters(float seconds, bool inViewAndRange)
+        {
+            var cam = inViewAndRange ? Camera.main : null;
+            if (inViewAndRange && cam == null) return;
+            var targets = new System.Collections.Generic.List<MonsterController>();
+            foreach (var sight in ActorRegistry.Monsters)
+            {
+                var m = sight as MonsterController;
+                if (m == null) continue;
+                if (inViewAndRange)
+                {
+                    float dx = m.transform.position.x - transform.position.x, dz = m.transform.position.z - transform.position.z;
+                    if (Mathf.Sqrt(dx * dx + dz * dz) > BoosterTuning.WandRange) continue;
+                    var v = cam.WorldToViewportPoint(m.transform.position);
+                    if (v.z <= 0f || v.x < 0f || v.x > 1f || v.y < 0f || v.y > 1f) continue;
+                }
+                targets.Add(m);
+            }
+            foreach (var m in targets) m.Stun(seconds);
         }
 
         public bool PickUp(BoosterKind k)

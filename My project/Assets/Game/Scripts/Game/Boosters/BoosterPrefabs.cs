@@ -16,6 +16,9 @@ namespace CardboardCrew.Game
             public GameObject Prefab;
         }
 
+        public GameObject BombPrefab;
+        public GameObject FoodPrefab;
+
         public List<TrapEntry> Traps = new List<TrapEntry>();
 
         public GameObject TrapFor(BoosterKind k)

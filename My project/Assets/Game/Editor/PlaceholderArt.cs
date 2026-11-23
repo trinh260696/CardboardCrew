@@ -28,6 +28,7 @@ namespace CardboardCrew.EditorTools
             ["stars"] = Stars,
             ["arrow_shot"] = ArrowShot,
             ["smoke"] = Smoke,
+            ["food"] = FoodSprite,
         };
 
         public static IEnumerable<string> Names => Painters.Keys;
@@ -172,6 +173,15 @@ namespace CardboardCrew.EditorTools
                 Mathf.Min(Dist(u, v, 0.33f, 0.4f) / 0.22f, Mathf.Min(Dist(u, v, 0.68f, 0.42f) / 0.22f, Dist(u, v, 0.5f, 0.66f) / 0.22f)));
             if (d > 1f) return null;
             return new Color32(255, 255, 255, (byte)(235 - d * 110));
+        });
+
+        static void FoodSprite(Color32[] p) => Fill(p, (u, v) =>
+        {
+            // A wedge of cheese: triangle with a few holes.
+            bool wedge = v >= 0.2f && v <= 0.75f && u >= 0.12f + (v - 0.2f) * 0.2f && u <= 0.88f - (v - 0.2f) * 1.1f;
+            if (!wedge) return null;
+            if (Dist(u, v, 0.4f, 0.4f) < 0.06f || Dist(u, v, 0.6f, 0.3f) < 0.05f || Dist(u, v, 0.28f, 0.28f) < 0.04f) return new Color32(200, 150, 20, 255);
+            return new Color32(250, 205, 60, 255);
         });
 
         static void Wardrobe(Color32[] p) => Fill(p, (u, v) =>

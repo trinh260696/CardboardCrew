@@ -12,6 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6accfaeb60d739f4c8eafcd11a24d437, type: 3}
   m_Name: BoosterPrefabs
   m_EditorClassIdentifier: CardboardCrew.Game::CardboardCrew.Game.BoosterPrefabs
+  BombPrefab: {fileID: 4729119326317281567, guid: 0a656ec3a3763144fb2bcc852223d016, type: 3}
+  FoodPrefab: {fileID: 547243637745879214, guid: 4d43588f5450cd34581ac1cb07d8ab54, type: 3}
   Traps:
   - Kind: 2
     Prefab: {fileID: 2031062913091944252, guid: 08d3ede32957e6d44879ab71263a39fa, type: 3}

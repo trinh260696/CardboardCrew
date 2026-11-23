@@ -12,6 +12,16 @@ namespace CardboardCrew.Tests.PlayMode
     /// <summary>Loads the real sandbox scene and lets the AI run; any error or exception logged fails the test.</summary>
     public class SandboxSmokeTests
     {
+        /// <summary>The sandbox scene stays loaded after the test; remove its actors so later tests (alphabetical order) start clean.</summary>
+        [UnityTearDown]
+        public IEnumerator RemoveSandboxActors()
+        {
+            Time.timeScale = 1f;
+            foreach (var root in SceneManager.GetActiveScene().GetRootGameObjects()) Object.Destroy(root);
+            yield return null;
+            ActorRegistry.ResetAll();
+        }
+
         [UnityTest]
         public IEnumerator Sandbox_RunsWithoutErrors_AndActorsMove()
         {

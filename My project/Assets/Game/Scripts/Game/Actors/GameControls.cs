@@ -11,10 +11,12 @@ namespace CardboardCrew.Game
         public const string StickPath = "<Gamepad>/leftStick";
         public const string BoxButtonPath = "<Gamepad>/buttonSouth";
         public const string HideButtonPath = "<Gamepad>/buttonEast";
+        public const string UseSlotButtonPath = "<Gamepad>/buttonNorth";
 
         public readonly InputAction Move = new InputAction("Move", InputActionType.Value);
         public readonly InputAction ToggleBox = new InputAction("ToggleBox", InputActionType.Button);
         public readonly InputAction Hide = new InputAction("Hide", InputActionType.Button);
+        public readonly InputAction UseSlot = new InputAction("UseSlot", InputActionType.Button);
 
         public GameControls()
         {
@@ -31,10 +33,13 @@ namespace CardboardCrew.Game
 
             Hide.AddBinding("<Keyboard>/e");
             Hide.AddBinding(HideButtonPath);
+
+            UseSlot.AddBinding("<Keyboard>/q");
+            UseSlot.AddBinding(UseSlotButtonPath);
         }
 
-        public void Enable() { Move.Enable(); ToggleBox.Enable(); Hide.Enable(); }
-        public void Disable() { Move.Disable(); ToggleBox.Disable(); Hide.Disable(); }
-        public void Dispose() { Move.Dispose(); ToggleBox.Dispose(); Hide.Dispose(); }
+        public void Enable() { Move.Enable(); ToggleBox.Enable(); Hide.Enable(); UseSlot.Enable(); }
+        public void Disable() { Move.Disable(); ToggleBox.Disable(); Hide.Disable(); UseSlot.Disable(); }
+        public void Dispose() { Move.Dispose(); ToggleBox.Dispose(); Hide.Dispose(); UseSlot.Dispose(); }
     }
 }

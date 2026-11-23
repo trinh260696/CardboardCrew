@@ -41,6 +41,7 @@ namespace CardboardCrew.EditorTools
         {
             PlaceholderArt.EnsureAll();
             BuildTraps();
+            BuildSlotPrefabs();
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
         }
@@ -69,6 +70,48 @@ namespace CardboardCrew.EditorTools
                 var entry = new BoosterPrefabs.TrapEntry { Kind = spec.Kind, Prefab = prefab };
                 if (i >= 0) prefabs.Traps[i] = entry; else prefabs.Traps.Add(entry);
             }
+            EditorUtility.SetDirty(prefabs);
+        }
+
+        /// <summary>Bomb (Spine "Boom") and Food (sprite) prefabs, assigned into the BoosterPrefabs asset.</summary>
+        public static void BuildSlotPrefabs()
+        {
+            var sprites = PlaceholderArt.EnsureAll();
+            Directory.CreateDirectory(PrefabDir);
+            var prefabs = DataAssetGenerator.CreateIfMissing<BoosterPrefabs>(PrefabsAssetPath, _ => { });
+
+            var bomb = new GameObject("Bomb");
+            bomb.AddComponent<Bomb>();
+            var data = FindSkeletonData("Boom");
+            var skeletonData = data.GetSkeletonData(true);
+            foreach (var anim in new[] { "anim_1", "explosion" })
+                if (skeletonData.FindAnimation(anim) == null)
+                    Debug.LogWarning($"[BoosterAssetBuilder] Boom has no animation '{anim}'.");
+            var skeleton = SkeletonAnimation.NewSkeletonAnimationGameObject(data);
+            skeleton.name = "Body";
+            skeleton.transform.SetParent(bomb.transform, false);
+            skeleton.transform.rotation = Quaternion.Euler(CameraPitch, 0f, 0f);
+            if (skeletonData.FindAnimation("anim_1") != null)
+            {
+                skeleton.AnimationName = "anim_1";
+                skeleton.loop = true;
+            }
+            ScaleToHeight(skeleton, TrapHeight);
+            skeleton.gameObject.AddComponent<Billboard>();
+            prefabs.BombPrefab = PrefabUtility.SaveAsPrefabAsset(bomb, $"{PrefabDir}/Bomb.prefab");
+            Object.DestroyImmediate(bomb);
+
+            var food = new GameObject("Food");
+            var foodComp = food.AddComponent<Food>();
+            foodComp.Sprite = sprites["food"];
+            var visual = new GameObject("Sprite");
+            visual.transform.SetParent(food.transform, false);
+            visual.transform.localPosition = Vector3.up * 0.3f;
+            visual.AddComponent<SpriteRenderer>().sprite = sprites["food"];
+            visual.AddComponent<Billboard>();
+            prefabs.FoodPrefab = PrefabUtility.SaveAsPrefabAsset(food, $"{PrefabDir}/Food.prefab");
+            Object.DestroyImmediate(food);
+
             EditorUtility.SetDirty(prefabs);
         }
 

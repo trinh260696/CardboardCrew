@@ -55,6 +55,7 @@ namespace CardboardCrew.Game
             if (_body.IsDead) return;
             if (_controls.ToggleBox.WasPressedThisFrame()) ToggleBox();
             if (_controls.Hide.WasPressedThisFrame()) ToggleHide();
+            if (_controls.UseSlot.WasPressedThisFrame()) { var b = GetComponent<BoosterController>(); if (b != null) b.UseSlot(); }
             if (_body.InHiding) { Animate(Vector3.zero); return; }
 
             var input = Vector2.ClampMagnitude(_controls.Move.ReadValue<Vector2>(), 1f);
