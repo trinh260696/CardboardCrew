@@ -48,6 +48,38 @@ namespace CardboardCrew.Game
         /// <summary>Drops the cached progress so the next access reloads from the current platform store.</summary>
         public static void Invalidate() => _progress = null;
 
-        public static void ResetForTests() => Invalidate();
+        static bool _mutedChanged;
+
+        /// <summary>Marks that the player chose a mute value this session (it then wins over a cloud value on reconcile).</summary>
+        public static void NoteMutedChanged() => _mutedChanged = true;
+
+        /// <summary>
+        /// Merges a locally held value with the one found in a late-ready store: progress takes the max unlock, ORs the tutorial flag
+        /// and keeps the local mute only if the player changed it; boosters take the per-kind max (never lose one).
+        /// Returns the local value for unknown keys.
+        /// </summary>
+        public static string Merge(string key, string cloud, string local)
+        {
+            if (key == ProgressKey)
+            {
+                var p = ProgressData.FromJson(local);
+                var c = ProgressData.FromJson(cloud);
+                p.Unlock(c.HighestUnlockedLevel);
+                p.TutorialSeen |= c.TutorialSeen;
+                if (!_mutedChanged) p.Muted = c.Muted;
+                return p.ToJson();
+            }
+            if (key == BoostersKey)
+            {
+                var l = BoosterInventory.Deserialize(local);
+                var c = BoosterInventory.Deserialize(cloud);
+                foreach (var k in BoosterCatalog.RewardedKinds)
+                    if (c.Count(k) > l.Count(k)) l.Add(k, c.Count(k) - l.Count(k));
+                return l.Serialize();
+            }
+            return local;
+        }
+
+        public static void ResetForTests() { Invalidate(); _mutedChanged = false; }
     }
 }

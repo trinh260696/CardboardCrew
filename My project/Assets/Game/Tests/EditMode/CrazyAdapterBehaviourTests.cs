@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using CardboardCrew.Core;
 using CardboardCrew.Game;
 using NUnit.Framework;
 
@@ -111,6 +112,61 @@ namespace CardboardCrew.Tests.EditMode
             p.Init(null); f.CompleteInit();
             Assert.AreEqual(0, f.Starts);
             Assert.AreEqual(0, f.Stops);
+        }
+
+        [TearDown] public void Reset() { Platform.ResetForTests(); SaveService.ResetForTests(); }
+
+        [Test]
+        public void LateInit_ReconcilesCloudSaves_NeverOverwritesThem()
+        {
+            var f = new Fake();
+            f.Data[SaveService.ProgressKey] = new ProgressData { HighestUnlockedLevel = 4, TutorialSeen = true, Muted = true }.ToJson();
+            f.Data[SaveService.BoostersKey] = "TrapBat=3";
+            var p = NewPlatform(f);
+            Platform.Use(p);
+            p.Init(null); // SDK not answered yet: Boot timed out and the game runs on defaults
+            Assert.AreEqual(0, SaveService.Progress.HighestUnlockedLevel);
+            SaveService.Progress.Unlock(1);
+            SaveService.SaveProgress();
+            SaveService.SaveBoosters("TrapBat=1;TimeFreeze=2");
+
+            f.CompleteInit();
+
+            var cloud = ProgressData.FromJson(f.Data[SaveService.ProgressKey]);
+            Assert.AreEqual(4, cloud.HighestUnlockedLevel);
+            Assert.IsTrue(cloud.TutorialSeen);
+            Assert.IsTrue(cloud.Muted, "mute untouched this session -> cloud value");
+            var inv = BoosterInventory.Deserialize(f.Data[SaveService.BoostersKey]);
+            Assert.AreEqual(3, inv.Count(BoosterKind.TrapBat));
+            Assert.AreEqual(2, inv.Count(BoosterKind.TimeFreeze));
+            Assert.AreEqual(4, SaveService.Progress.HighestUnlockedLevel, "SaveService reloaded after merge");
+            Assert.IsTrue(SaveService.Progress.TutorialSeen);
+        }
+
+        [Test]
+        public void LateInit_KeepsLocalMuteChoice()
+        {
+            var f = new Fake();
+            f.Data[SaveService.ProgressKey] = new ProgressData { HighestUnlockedLevel = 2, Muted = true }.ToJson();
+            var p = NewPlatform(f);
+            Platform.Use(p);
+            p.Init(null);
+            SaveService.Progress.Muted = false;
+            SaveService.NoteMutedChanged();
+            SaveService.SaveProgress();
+            f.CompleteInit();
+            Assert.IsFalse(ProgressData.FromJson(f.Data[SaveService.ProgressKey]).Muted);
+            Assert.AreEqual(2, ProgressData.FromJson(f.Data[SaveService.ProgressKey]).HighestUnlockedLevel);
+        }
+
+        [Test]
+        public void LateAdblockProbeFalse_DoesNotClearAdblockFromAdError()
+        {
+            var f = new Fake(); var p = NewPlatform(f); p.Init(null); f.CompleteInit();
+            p.RequestMidgame(null, e => { }, null);
+            f.AdError("adblock");
+            f.AdblockCb(false);
+            Assert.IsTrue(p.AdblockDetected);
         }
     }
 }

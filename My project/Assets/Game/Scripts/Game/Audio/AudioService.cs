@@ -52,6 +52,7 @@ namespace CardboardCrew.Game
         public static void SetMuted(bool muted)
         {
             SaveService.Progress.Muted = muted;
+            SaveService.NoteMutedChanged();
             SaveService.SaveProgress();
             if (AdService.Busy) AdService.OnMuteChanged(muted); // the ad restores the player's latest choice when it ends
             else AudioListener.pause = muted;                   // during an ad AdService owns the listener

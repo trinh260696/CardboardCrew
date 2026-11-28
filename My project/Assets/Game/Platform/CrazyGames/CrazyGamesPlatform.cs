@@ -13,7 +13,7 @@ namespace CardboardCrew.Game
         bool _adBusy;
         bool _wantGameplay;
 
-        public CrazyGamesPlatform(ICrazyBackend backend) { _b = backend; _store = new CrazyGamesStore(backend); }
+        public CrazyGamesPlatform(ICrazyBackend backend) { _b = backend; _store = new CrazyGamesStore(backend) { Merge = SaveService.Merge }; }
 
         public string Name => "CrazyGames";
         public bool IsReady { get; private set; }
@@ -25,8 +25,11 @@ namespace CardboardCrew.Game
             _b.Init(() =>
             {
                 IsReady = true;
+                // Cloud saves are merged with whatever the game wrote before the SDK was ready, then the game reloads them.
+                bool hadPending = _store.HasPending;
                 _store.Flush();
-                try { _b.HasAdblock(x => AdblockDetected = x); }
+                if (hadPending) SaveService.Invalidate();
+                try { _b.HasAdblock(x => { if (x) AdblockDetected = true; }); }
                 catch (Exception e) { Debug.LogException(e); }
                 // Gameplay started before the SDK was ready (Boot timeout) is replayed now.
                 if (_wantGameplay) { try { _b.GameplayStart(); } catch (Exception e) { Debug.LogException(e); } }
