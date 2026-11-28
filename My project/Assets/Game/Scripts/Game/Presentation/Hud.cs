@@ -1,12 +1,11 @@
 using CardboardCrew.Core;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 namespace CardboardCrew.Game
 {
-    /// <summary>In-game HUD: timer, item counter, NPCs alive, box / hide buttons, on-screen joystick, win/lose panel.</summary>
+    /// <summary>In-game HUD: timer, item counter, NPCs alive, box / hide buttons, on-screen joystick (the end panel lives in ResultPanel).</summary>
     public sealed class Hud : MonoBehaviour
     {
         public Text TimerText;
@@ -15,9 +14,6 @@ namespace CardboardCrew.Game
         public Button BoxButton;
         public Button HideButton;
         public GameObject Joystick;
-        public GameObject EndPanel;
-        public Text EndTitle;
-        public Button RestartButton;
         public Color BoxOnColor = new Color(1f, 0.8f, 0.3f);
         public Color BoxOffColor = Color.white;
 
@@ -35,15 +31,7 @@ namespace CardboardCrew.Game
                 _boxImage = BoxButton.GetComponent<Image>();
             }
             if (HideButton != null) HideButton.onClick.AddListener(() => { if (_player != null) _player.ToggleHide(); });
-            if (RestartButton != null) RestartButton.onClick.AddListener(Restart);
-            if (EndPanel != null) EndPanel.SetActive(false);
             if (Joystick != null) Joystick.SetActive(Application.isMobilePlatform || Touchscreen.current != null);
-            if (MatchController.Instance != null) MatchController.Instance.Ended += ShowEnd;
-        }
-
-        void OnDestroy()
-        {
-            if (MatchController.Instance != null) MatchController.Instance.Ended -= ShowEnd;
         }
 
         void Update()
@@ -64,19 +52,6 @@ namespace CardboardCrew.Game
             int n = 0;
             foreach (var h in ActorRegistry.Hideables) if (h.Kind == TargetKind.Npc && !h.IsDead) n++;
             return n;
-        }
-
-        void ShowEnd(MatchState state)
-        {
-            if (EndPanel == null) return;
-            EndPanel.SetActive(true);
-            if (EndTitle != null) EndTitle.text = state == MatchState.Won ? "THẮNG!" : "THUA!";
-        }
-
-        static void Restart()
-        {
-            Time.timeScale = 1f;
-            SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
         }
     }
 }

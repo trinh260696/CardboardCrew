@@ -1,0 +1,124 @@
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using CardboardCrew.Game;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem.UI;
+using UnityEngine.UI;
+
+namespace CardboardCrew.EditorTools
+{
+    /// <summary>Builds the Boot and Menu scenes and the level catalog, and puts Boot, Menu, Sandbox first in Build Settings.</summary>
+    public static class FlowSceneBuilder
+    {
+        public const string BootPath = "Assets/Game/Scenes/Boot.unity";
+        public const string MenuPath = "Assets/Game/Scenes/Menu.unity";
+        public const string CatalogPath = "Assets/Game/Data/Levels/LevelCatalog.asset";
+
+        [MenuItem("CardboardCrew/Build Flow Scenes")]
+        public static void Build()
+        {
+            var catalog = EnsureCatalog();
+            Directory.CreateDirectory("Assets/Game/Scenes");
+            BuildBoot(catalog);
+            BuildMenu(catalog);
+            SetBuildOrder();
+            AssetDatabase.SaveAssets();
+            Debug.Log("[FlowSceneBuilder] Built Boot and Menu");
+        }
+
+        static LevelCatalog EnsureCatalog()
+        {
+            var catalog = AssetDatabase.LoadAssetAtPath<LevelCatalog>(CatalogPath);
+            if (catalog == null)
+            {
+                catalog = ScriptableObject.CreateInstance<LevelCatalog>();
+                AssetDatabase.CreateAsset(catalog, CatalogPath);
+            }
+            var level = AssetDatabase.LoadAssetAtPath<LevelDefinition>(SandboxSceneBuilder.LevelPath);
+            catalog.Levels = new List<LevelCatalog.Entry> { new LevelCatalog.Entry { SceneName = "Sandbox", Level = level } };
+            EditorUtility.SetDirty(catalog);
+            AssetDatabase.SaveAssets();
+            return catalog;
+        }
+
+        static GameObject NewCanvas(string name, Font font)
+        {
+            var go = new GameObject(name);
+            var canvas = go.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            var scaler = go.AddComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920, 1080);
+            scaler.matchWidthOrHeight = 0.5f;
+            go.AddComponent<GraphicRaycaster>();
+            return go;
+        }
+
+        static void AddCameraAndEvents()
+        {
+            var cam = new GameObject("Main Camera").AddComponent<Camera>();
+            cam.tag = "MainCamera";
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = new Color(0.45f, 0.65f, 0.85f);
+            cam.gameObject.AddComponent<AudioListener>();
+            var es = new GameObject("EventSystem");
+            es.AddComponent<EventSystem>();
+            es.AddComponent<InputSystemUIInputModule>();
+        }
+
+        static void BuildBoot(LevelCatalog catalog)
+        {
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            AddCameraAndEvents();
+            var canvas = NewCanvas("Canvas", font);
+            SandboxSceneBuilder.Label(canvas.transform, "Loading", font, 64, new Vector2(0.5f, 0.5f), Vector2.zero, "Đang tải…");
+            new GameObject("Boot").AddComponent<BootController>().Catalog = catalog;
+            EditorSceneManager.SaveScene(scene, BootPath);
+        }
+
+        static void BuildMenu(LevelCatalog catalog)
+        {
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            AddCameraAndEvents();
+            var canvas = NewCanvas("Canvas", font);
+            var t = canvas.transform;
+            var menu = canvas.AddComponent<MenuController>();
+            menu.Catalog = catalog;
+
+            SandboxSceneBuilder.Label(t, "Title", font, 110, new Vector2(0.5f, 1f), new Vector2(0, -150), "Cardboard Crew");
+            menu.PlayButton = SandboxSceneBuilder.ButtonWidget(t, "PlayButton", font, "Chơi", new Vector2(0.5f, 0.5f), new Vector2(0, 150), new Vector2(420, 130));
+
+            var grid = SandboxSceneBuilder.Panel(t, "LevelGrid", new Color(0, 0, 0, 0.25f), new Vector2(0.5f, 0.5f), new Vector2(0, -120), new Vector2(900, 320));
+            var layout = grid.AddComponent<GridLayoutGroup>();
+            layout.cellSize = new Vector2(150, 110);
+            layout.spacing = new Vector2(20, 20);
+            layout.padding = new RectOffset(20, 20, 20, 20);
+            layout.childAlignment = TextAnchor.UpperCenter;
+            menu.LevelGrid = (RectTransform)grid.transform;
+
+            var template = SandboxSceneBuilder.ButtonWidget(grid.transform, "LevelButtonTemplate", font, "1", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(150, 110));
+            template.gameObject.SetActive(false);
+            menu.LevelButtonTemplate = template;
+
+            menu.SoundButton = SandboxSceneBuilder.ButtonWidget(t, "SoundButton", font, "Âm thanh: Bật", new Vector2(0.5f, 0f), new Vector2(0, 110), new Vector2(480, 110));
+            menu.SoundLabel = menu.SoundButton.GetComponentInChildren<Text>();
+            menu.SoundLabel.rectTransform.sizeDelta = new Vector2(460, 80);
+
+            EditorSceneManager.SaveScene(scene, MenuPath);
+        }
+
+        static void SetBuildOrder()
+        {
+            var first = new[] { BootPath, MenuPath, SandboxSceneBuilder.ScenePath };
+            var rest = EditorBuildSettings.scenes.Where(s => !first.Contains(s.path)).ToList();
+            var all = first.Select(p => new EditorBuildSettingsScene(p, true)).Concat(rest);
+            EditorBuildSettings.scenes = all.ToArray();
+        }
+    }
+}

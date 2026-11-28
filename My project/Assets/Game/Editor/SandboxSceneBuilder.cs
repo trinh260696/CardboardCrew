@@ -351,13 +351,30 @@ namespace CardboardCrew.EditorTools
             stick.movementRange = 80f;
             hud.Joystick = stickBase;
 
-            var end = Panel(canvasGo.transform, "EndPanel", new Color(0, 0, 0, 0.7f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(700, 400));
-            hud.EndTitle = Label(end.transform, "Title", font, 90, new Vector2(0.5f, 0.5f), new Vector2(0, 70), "THẮNG!");
-            hud.RestartButton = ButtonWidget(end.transform, "Restart", font, "Chơi lại", new Vector2(0.5f, 0.5f), new Vector2(0, -90), new Vector2(320, 110));
-            hud.EndPanel = end;
-            end.SetActive(false);
-
             BuildBoosterBar(canvasGo.transform, font);
+            BuildPauseAndResult(canvasGo, font);
+        }
+
+        static void BuildPauseAndResult(GameObject canvasGo, Font font)
+        {
+            var t = canvasGo.transform;
+            var pause = canvasGo.AddComponent<PauseMenu>();
+            pause.PauseButton = ButtonWidget(t, "PauseButton", font, "II", new Vector2(1f, 1f), new Vector2(-90, -80), new Vector2(110, 100));
+            var panel = Panel(t, "PausePanel", new Color(0, 0, 0, 0.7f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(700, 500));
+            Label(panel.transform, "Title", font, 80, new Vector2(0.5f, 0.5f), new Vector2(0, 150), "TẠM DỪNG");
+            pause.ResumeButton = ButtonWidget(panel.transform, "Resume", font, "Tiếp tục", new Vector2(0.5f, 0.5f), new Vector2(0, 10), new Vector2(360, 110));
+            pause.MenuButton = ButtonWidget(panel.transform, "Menu", font, "Về menu", new Vector2(0.5f, 0.5f), new Vector2(0, -130), new Vector2(360, 110));
+            pause.Panel = panel;
+            panel.SetActive(false);
+
+            var result = canvasGo.AddComponent<ResultPanel>();
+            var end = Panel(t, "ResultPanel", new Color(0, 0, 0, 0.7f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(800, 560));
+            result.Title = Label(end.transform, "Title", font, 90, new Vector2(0.5f, 0.5f), new Vector2(0, 180), "THẮNG!");
+            result.NextButton = ButtonWidget(end.transform, "Next", font, "Tiếp", new Vector2(0.5f, 0.5f), new Vector2(0, 40), new Vector2(360, 110));
+            result.RetryButton = ButtonWidget(end.transform, "Retry", font, "Chơi lại", new Vector2(0.5f, 0.5f), new Vector2(0, -90), new Vector2(360, 110));
+            result.MenuButton = ButtonWidget(end.transform, "Menu", font, "Menu", new Vector2(0.5f, 0.5f), new Vector2(0, -220), new Vector2(360, 110));
+            result.Panel = end;
+            end.SetActive(false);
         }
 
         static void BuildBoosterBar(Transform parent, Font font)
@@ -396,7 +413,7 @@ namespace CardboardCrew.EditorTools
             bar.SlotImage.color = new Color(1f, 1f, 1f, 0.35f);
         }
 
-        static Text Label(Transform parent, string name, Font font, int size, Vector2 anchor, Vector2 pos, string text)
+        internal static Text Label(Transform parent, string name, Font font, int size, Vector2 anchor, Vector2 pos, string text)
         {
             var go = new GameObject(name, typeof(RectTransform));
             go.transform.SetParent(parent, false);
@@ -414,7 +431,7 @@ namespace CardboardCrew.EditorTools
             return t;
         }
 
-        static GameObject Panel(Transform parent, string name, Color color, Vector2 anchor, Vector2 pos, Vector2 size)
+        internal static GameObject Panel(Transform parent, string name, Color color, Vector2 anchor, Vector2 pos, Vector2 size)
         {
             var go = new GameObject(name, typeof(RectTransform));
             go.transform.SetParent(parent, false);
@@ -426,7 +443,7 @@ namespace CardboardCrew.EditorTools
             return go;
         }
 
-        static Button ButtonWidget(Transform parent, string name, Font font, string caption, Vector2 anchor, Vector2 pos, Vector2 size)
+        internal static Button ButtonWidget(Transform parent, string name, Font font, string caption, Vector2 anchor, Vector2 pos, Vector2 size)
         {
             var go = Panel(parent, name, Color.white, anchor, pos, size);
             var b = go.AddComponent<Button>();
@@ -477,7 +494,7 @@ namespace CardboardCrew.EditorTools
         static void AddSceneToBuild(string path)
         {
             var scenes = EditorBuildSettings.scenes.Where(s => s.path != path).ToList();
-            scenes.Insert(0, new EditorBuildSettingsScene(path, true));
+            scenes.Add(new EditorBuildSettingsScene(path, true));
             EditorBuildSettings.scenes = scenes.ToArray();
         }
     }
