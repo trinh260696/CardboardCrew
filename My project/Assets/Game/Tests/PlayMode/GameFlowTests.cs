@@ -120,6 +120,31 @@ namespace CardboardCrew.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator MatchEnded_TriggersResultPanel()
+        {
+            var ads = new ManualAdPlatform(); // ads finish at once, requests are counted
+            Platform.Use(ads);
+            yield return LoadLevel();
+            var panel = Object.FindAnyObjectByType<ResultPanel>();
+            Assert.IsFalse(SaveService.Progress.TutorialSeen);
+
+            MatchController.Instance.OnPlayerCaught(); // real end: Ended fires after the 1 s death delay
+
+            float end = Time.realtimeSinceStartup + 8f;
+            while (!panel.IsVisible && Time.realtimeSinceStartup < end) yield return null;
+
+            Assert.IsTrue(panel.IsVisible, "Ended -> ResultPanel -> GameFlow never showed the result");
+            Assert.AreEqual(MatchState.Lost, MatchController.Instance.Rules.State);
+            Assert.AreEqual(0, SaveService.Progress.HighestUnlockedLevel);
+            Assert.IsTrue(SaveService.Progress.TutorialSeen);
+            Assert.IsTrue(ProgressData.FromJson(Platform.Current.Store.GetString(SaveService.ProgressKey, "")).TutorialSeen);
+            Assert.IsTrue(panel.RetryButton.gameObject.activeSelf);
+            Assert.IsFalse(panel.NextButton.gameObject.activeSelf);
+            Assert.IsFalse(AdService.Busy);
+            Assert.AreEqual(1, ads.Requests, "exactly one midgame");
+        }
+
+        [UnityTest]
         public IEnumerator Lose_NoUnlock_ShowsRetry()
         {
             yield return LoadLevel();
@@ -163,11 +188,15 @@ namespace CardboardCrew.Tests.PlayMode
             yield return LoadLevel();
             var pause = Object.FindAnyObjectByType<PauseMenu>();
 
+            Assert.AreEqual(MatchState.Playing, MatchController.Instance.Rules.State);
             AdService.ShowMidgame(() => { });
             Assert.IsTrue(AdService.Busy);
+            float scaleBefore = Time.timeScale;
             pause.Open();
 
             Assert.IsFalse(pause.IsOpen);
+            Assert.AreEqual(scaleBefore, Time.timeScale);
+            Assert.IsFalse(pause.Panel.activeSelf);
             ads.Finish();
         }
 

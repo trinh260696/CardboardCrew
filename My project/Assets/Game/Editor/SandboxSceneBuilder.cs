@@ -493,7 +493,9 @@ namespace CardboardCrew.EditorTools
 
         static void AddSceneToBuild(string path)
         {
-            var scenes = EditorBuildSettings.scenes.Where(s => s.path != path).ToList();
+            // Keep the existing position (Boot, Menu, Sandbox order is owned by FlowSceneBuilder).
+            if (EditorBuildSettings.scenes.Any(s => s.path == path)) return;
+            var scenes = EditorBuildSettings.scenes.ToList();
             scenes.Add(new EditorBuildSettingsScene(path, true));
             EditorBuildSettings.scenes = scenes.ToArray();
         }
