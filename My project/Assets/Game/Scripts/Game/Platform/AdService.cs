@@ -16,6 +16,7 @@ namespace CardboardCrew.Game
         static int _token;
         static float _savedTimeScale = 1f;
         static Action<bool> _finish;
+        static bool _mutedAtRequest;
 
         public static bool Busy => _busy;
 
@@ -35,6 +36,7 @@ namespace CardboardCrew.Game
             _busy = true;
             int id = ++_token;
             _finish = finish;
+            _mutedAtRequest = SaveService.Progress.Muted;
             _savedTimeScale = Time.timeScale;
             Time.timeScale = 0f;
             UiBlocker.Show();
@@ -72,7 +74,7 @@ namespace CardboardCrew.Game
             _busy = false;
             var finish = _finish;
             _finish = null;
-            AudioListener.pause = SaveService.Progress.Muted;
+            AudioListener.pause = _mutedAtRequest; // captured at request time: the store may have been swapped since
             Time.timeScale = MatchOver() ? 0f : _savedTimeScale;
             UiBlocker.Hide();
             if (resumeGameplay)
@@ -92,7 +94,7 @@ namespace CardboardCrew.Game
         /// <summary>Platform reset / swap: the old platform will never answer, so fail the pending ad.</summary>
         internal static void OnPlatformChanged()
         {
-            if (_busy) End(false, false);
+            if (_busy) End(false, true); // gameplay restarts on the new platform when the match is still playing
         }
 
         public static void ResetForTests()

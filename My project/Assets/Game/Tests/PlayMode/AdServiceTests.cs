@@ -19,6 +19,7 @@ namespace CardboardCrew.Tests.PlayMode
 
         ManualAdPlatform _manual;
         GameObject _barRoot, _holder;
+        TestWorld _world;
 
         [SetUp]
         public void SetUp()
@@ -38,6 +39,8 @@ namespace CardboardCrew.Tests.PlayMode
             if (_barRoot != null) Object.Destroy(_barRoot);
             if (_holder != null) Object.Destroy(_holder);
             _barRoot = _holder = null;
+            _world?.Dispose();
+            _world = null;
             Time.timeScale = 1f;
             AudioListener.pause = false;
             AdService.ResetForTests();
@@ -206,6 +209,143 @@ namespace CardboardCrew.Tests.PlayMode
             Assert.AreEqual(0f, img.color.a);
             UiBlocker.Hide();
             Assert.IsFalse(UiBlocker.IsShown);
+            yield return null;
+        }
+
+        BoosterBar BuildBar(int n)
+        {
+            BoosterController.Store = new MemoryBoosterStore();
+            _holder = new GameObject("PlayerHolder");
+            _holder.AddComponent<BoosterController>();
+            _barRoot = new GameObject("Bar", typeof(RectTransform));
+            var bar = _barRoot.AddComponent<BoosterBar>();
+            bar.Buttons = new Button[n];
+            bar.Captions = new Text[n];
+            for (int i = 0; i < n; i++)
+            {
+                var go = new GameObject("B" + i, typeof(RectTransform), typeof(Image));
+                go.transform.SetParent(_barRoot.transform, false);
+                bar.Buttons[i] = go.AddComponent<Button>();
+                var t = new GameObject("T", typeof(RectTransform)).AddComponent<Text>();
+                t.transform.SetParent(go.transform, false);
+                bar.Captions[i] = t;
+            }
+            return bar;
+        }
+
+        [UnityTest]
+        public IEnumerator Adblock_FlippingAfterStart_UpdatesBarLive()
+        {
+            var local = new LocalPlatform();
+            Platform.Use(local);
+            int n = BoosterCatalog.RewardedKinds.Count;
+            var bar = BuildBar(n);
+            yield return null;
+            yield return null;
+            foreach (var b in bar.Buttons) Assert.IsTrue(b.interactable);
+            Assert.IsTrue(bar.AdblockNotice == null || !bar.AdblockNotice.gameObject.activeInHierarchy);
+
+            local.Adblock = true;
+            yield return null;
+            yield return null;
+            foreach (var b in bar.Buttons) Assert.IsFalse(b.interactable, "still clickable after adblock detected");
+            Assert.IsNotNull(bar.AdblockNotice);
+            Assert.IsTrue(bar.AdblockNotice.gameObject.activeInHierarchy);
+
+            local.Adblock = false;
+            yield return null;
+            yield return null;
+            foreach (var b in bar.Buttons) Assert.IsTrue(b.interactable, "not restored after adblock cleared");
+            Assert.IsFalse(bar.AdblockNotice.gameObject.activeInHierarchy);
+        }
+
+        [UnityTest]
+        public IEnumerator Gameplay_StopsOnRequest_StartsAfterAd_WhenMatchPlaying()
+        {
+            var local = new LocalPlatform { AdSeconds = 0.1f };
+            Platform.Use(local);
+            _world = new TestWorld();
+            _world.Match();
+            yield return null;
+            Assert.AreEqual(1, local.GameplayStartCount);
+            Assert.IsTrue(Platform.Gameplay.Playing);
+
+            bool done = false;
+            AdService.ShowRewarded(_ => done = true);
+            Assert.IsFalse(Platform.Gameplay.Playing);
+            Assert.AreEqual(1, local.GameplayStopCount);
+            yield return WaitUntilRealtime(() => done, 5f);
+            Assert.IsTrue(done);
+            Assert.IsTrue(Platform.Gameplay.Playing);
+            Assert.AreEqual(2, local.GameplayStartCount);
+            Assert.AreEqual(1, local.GameplayStopCount);
+        }
+
+        [UnityTest]
+        public IEnumerator Gameplay_NotRestarted_WhenMatchEndedDuringAd()
+        {
+            var local = new LocalPlatform { AdSeconds = 0.1f };
+            Platform.Use(local);
+            _world = new TestWorld();
+            var match = _world.Match();
+            yield return null;
+            bool done = false;
+            AdService.ShowRewarded(_ => done = true);
+            match.Rules.Tick(1000f);
+            yield return WaitUntilRealtime(() => done, 5f);
+            Assert.IsTrue(done);
+            Assert.IsFalse(Platform.Gameplay.Playing);
+            Assert.AreEqual(1, local.GameplayStartCount);
+            Assert.AreEqual(0f, Time.timeScale);
+        }
+
+        [UnityTest]
+        public IEnumerator PlatformSwapMidAd_MatchPlaying_RestartsGameplayOnNewPlatform()
+        {
+            Platform.Use(new LocalPlatform());
+            _world = new TestWorld();
+            _world.Match();
+            yield return null;
+            AdService.ShowRewarded(null);
+            Assert.IsFalse(Platform.Gameplay.Playing);
+            var fresh = new LocalPlatform();
+            Platform.Use(fresh);
+            Assert.IsTrue(Platform.Gameplay.Playing, "tracker left stopped while the match is playing");
+            Assert.AreEqual(1, fresh.GameplayStartCount);
+        }
+
+        [UnityTest]
+        public IEnumerator Mute_RestoredFromRequestTime_WhenErrorAfterStart()
+        {
+            SaveService.Progress.Muted = true;
+            AudioListener.pause = true;
+            AdService.ShowRewarded(null);
+            _manual.Start();
+            _manual.Fail("late error");
+            Assert.IsTrue(AudioListener.pause);
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator Mute_NotLost_WhenPlatformSwappedMidAd()
+        {
+            SaveService.Progress.Muted = true;
+            AudioListener.pause = true;
+            AdService.ShowRewarded(null);
+            _manual.Start();
+            Platform.Use(new ManualAdPlatform()); // fresh empty store: Muted would reload as false
+            Assert.IsTrue(AudioListener.pause, "user mute lost on platform swap");
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator Mute_ErrorAfterStart_UnmutedUser_Resumes()
+        {
+            AdService.ShowRewarded(null);
+            _manual.Start();
+            Assert.IsTrue(AudioListener.pause);
+            _manual.Fail("late error");
+            Assert.IsFalse(AudioListener.pause);
             yield return null;
         }
 

@@ -24,6 +24,7 @@ namespace CardboardCrew.Game
 
         BoosterController _player;
         BoosterInventory _inv;
+        bool _adblockShown;
 
         void Start()
         {
@@ -39,6 +40,11 @@ namespace CardboardCrew.Game
             if (SlotButton != null) SlotButton.onClick.AddListener(() => _player.UseSlot());
             _inv.Changed += Refresh;
             Refresh();
+        }
+
+        void Update()
+        {
+            if (_inv != null && Platform.Current.AdblockDetected != _adblockShown) Refresh();
         }
 
         void OnDestroy()
@@ -57,6 +63,7 @@ namespace CardboardCrew.Game
             if (_inv == null) return;
             var kinds = BoosterCatalog.RewardedKinds;
             bool adblock = Platform.Current.AdblockDetected;
+            _adblockShown = adblock;
             for (int i = 0; Buttons != null && i < Buttons.Length && i < kinds.Count; i++)
                 Buttons[i].interactable = !adblock || _inv.Count(kinds[i]) > 0;
             UpdateNotice(adblock);
