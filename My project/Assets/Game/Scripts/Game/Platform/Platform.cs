@@ -34,7 +34,7 @@ namespace CardboardCrew.Game
         /// <summary>Back to a fresh LocalPlatform and tracker (also used by tests).</summary>
         public static void ResetForTests()
         {
-            (Current as LocalPlatform)?.Dispose();
+            (Current as IDisposable)?.Dispose();
             Current = new LocalPlatform();
             SaveService.Invalidate();
             Gameplay = NewTracker();

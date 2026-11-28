@@ -38,6 +38,7 @@ namespace CardboardCrew.Game
 
         bool CanAct()
         {
+            if (Time.timeScale <= 0f) return false; // paused (pause menu / ad): nothing may be used
             if (_body != null && _body.IsDead) return false;
             var match = MatchController.Instance;
             return match != null && match.Rules != null && match.Rules.State == MatchState.Playing;
@@ -153,7 +154,7 @@ namespace CardboardCrew.Game
         {
             var match = MatchController.Instance;
             bool matchOver = match != null && match.Rules != null && match.Rules.State != MatchState.Playing;
-            if (_adPending || matchOver || BoosterCatalog.GroupOf(k) != BoosterGroup.Rewarded || Platform.Current.AdblockDetected)
+            if (_adPending || matchOver || Time.timeScale <= 0f || BoosterCatalog.GroupOf(k) != BoosterGroup.Rewarded || Platform.Current.AdblockDetected)
             {
                 done?.Invoke(false);
                 return;

@@ -362,7 +362,12 @@ namespace CardboardCrew.EditorTools
             var t = canvasGo.transform;
             var pause = canvasGo.AddComponent<PauseMenu>();
             pause.PauseButton = ButtonWidget(t, "PauseButton", font, "II", new Vector2(1f, 1f), new Vector2(-90, -80), new Vector2(110, 100));
+            // Full-screen so its Image swallows every click behind the pause dialog (booster bar, Box / Hide buttons).
             var panel = Panel(t, "PausePanel", new Color(0, 0, 0, 0.7f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(700, 500));
+            var panelRt = (RectTransform)panel.transform;
+            panelRt.anchorMin = Vector2.zero;
+            panelRt.anchorMax = Vector2.one;
+            panelRt.offsetMin = panelRt.offsetMax = Vector2.zero;
             Label(panel.transform, "Title", font, 80, new Vector2(0.5f, 0.5f), new Vector2(0, 150), "TẠM DỪNG");
             pause.ResumeButton = ButtonWidget(panel.transform, "Resume", font, "Tiếp tục", new Vector2(0.5f, 0.5f), new Vector2(0, 10), new Vector2(360, 110));
             pause.MenuButton = ButtonWidget(panel.transform, "Menu", font, "Về menu", new Vector2(0.5f, 0.5f), new Vector2(0, -130), new Vector2(360, 110));

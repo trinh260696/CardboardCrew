@@ -4,7 +4,7 @@ Game: Cardboard Crew (Unity 6, WebGL). Tài liệu này là các bước build, 
 
 ## 1. Build bằng cửa sổ CrazySDK
 
-1. Mở Unity, menu `CrazySDK > Go to Build` (hoặc dùng nhanh `CrazySDK > Release Build`).
+1. **Khuyến nghị:** dùng menu `CardboardCrew > Build CrazyGames Release` (luôn BẬT "Runs on mobile web"). Hoặc mở `CrazySDK > Go to Build` và tick tuỳ chọn mobile trước khi build. Lưu ý: menu nhanh `CrazySDK > Release Build` dùng tuỳ chọn "Runs on mobile web" đã lưu trong cửa sổ Build, và tuỳ chọn này **TẮT** nếu chưa từng tick một lần trong cửa sổ Build, nên bản build có thể thiếu hỗ trợ mobile.
 2. Chọn biến thể **Release** (nén Brotli, đã tối ưu sẵn bởi SDK). BẬT tuỳ chọn "supports mobile" (game phải chạy trên điện thoại).
 3. Thứ tự scene trong Build Settings phải là: Boot (0), Menu (1), Sandbox (2).
 4. Kết quả nằm ở thư mục `Builds/CrazyGamesRelease`. Khi tải lên CrazyGames phải tải **toàn bộ thư mục** (không chỉ riêng `Build/`), kèm `index.html` và các file còn lại.

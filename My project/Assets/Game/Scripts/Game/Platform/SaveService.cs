@@ -56,7 +56,17 @@ namespace CardboardCrew.Game
         public static void Reload()
         {
             Invalidate();
-            Reloaded?.Invoke();
+            var handlers = Reloaded;
+            if (handlers != null)
+                foreach (var h in handlers.GetInvocationList())
+                {
+                    try { ((Action)h)(); }
+                    catch (Exception e) { Debug.LogException(e); }
+                }
+            // The reconciled mute must reach the listener; during an ad AdService owns it and restores the new value afterwards.
+            bool muted = Progress.Muted;
+            AdService.OnMuteChanged(muted);
+            if (!AdService.Busy) AudioListener.pause = muted;
         }
 
         static bool _mutedChanged;

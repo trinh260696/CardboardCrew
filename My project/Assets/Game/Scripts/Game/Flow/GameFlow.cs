@@ -79,6 +79,9 @@ namespace CardboardCrew.Game
             SaveService.SaveProgress();
         }
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetOnLoad() => ResetForTests();
+
         public static void ResetForTests()
         {
             Catalog = null;

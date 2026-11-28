@@ -5,13 +5,15 @@ using UnityEngine;
 namespace CardboardCrew.Game
 {
     /// <summary>Platform used in the Editor and tests: PlayerPrefs storage and fake ads on real time.</summary>
-    public sealed class LocalPlatform : IGamePlatform
+    public sealed class LocalPlatform : IGamePlatform, IDisposable
     {
         sealed class Runner : MonoBehaviour { }
 
         Runner _runner;
 
         public float AdSeconds = 0.5f;
+        /// <summary>Null = decided by the build (ads are only faked in the Editor); tests set it explicitly.</summary>
+        public bool? AdsDisabledOverride;
         /// <summary>Null = ads succeed; otherwise the error handed to onError.</summary>
         public string NextAdError;
         public int GameplayStartCount { get; private set; }
@@ -38,8 +40,12 @@ namespace CardboardCrew.Game
         public void RequestRewarded(Action onStarted, Action<string> onError, Action onFinished) => FakeAd(onStarted, onError, onFinished);
         public void RequestMidgame(Action onStarted, Action<string> onError, Action onFinished) => FakeAd(onStarted, onError, onFinished);
 
+        bool AdsDisabled => AdsDisabledOverride ?? !Application.isEditor;
+
         void FakeAd(Action onStarted, Action<string> onError, Action onFinished)
         {
+            // A shipped build on a non-SDK host must never hand out free rewards.
+            if (AdsDisabled) { onError?.Invoke("adsDisabled"); return; }
             if (NextAdError != null)
             {
                 onError?.Invoke(NextAdError);

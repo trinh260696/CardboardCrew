@@ -17,6 +17,7 @@ namespace CardboardCrew.Game
         static float _savedTimeScale = 1f;
         static Action<bool> _finish;
         static bool _mutedAtRequest;
+        static bool _pausedAtRequest;
 
         public static bool Busy => _busy;
 
@@ -38,6 +39,7 @@ namespace CardboardCrew.Game
             _finish = finish;
             _mutedAtRequest = SaveService.Progress.Muted;
             _savedTimeScale = Time.timeScale;
+            _pausedAtRequest = _savedTimeScale <= 0f; // the player's pause menu: gameplay must stay stopped afterwards
             Time.timeScale = 0f;
             UiBlocker.Show();
             Platform.Gameplay.Stop();
@@ -77,7 +79,7 @@ namespace CardboardCrew.Game
             AudioListener.pause = _mutedAtRequest; // captured at request time: the store may have been swapped since
             Time.timeScale = MatchOver() ? 0f : _savedTimeScale;
             UiBlocker.Hide();
-            if (resumeGameplay)
+            if (resumeGameplay && !_pausedAtRequest)
             {
                 var match = MatchController.Instance;
                 if (match != null && match.Rules != null && match.Rules.State == MatchState.Playing) Platform.Gameplay.Start();
