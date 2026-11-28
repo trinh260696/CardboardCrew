@@ -85,6 +85,12 @@ namespace CardboardCrew.Game
             finish?.Invoke(success);
         }
 
+        /// <summary>The player changed mute during an ad: restore that choice (not the request-time one) afterwards.</summary>
+        internal static void OnMuteChanged(bool muted)
+        {
+            if (_busy) _mutedAtRequest = muted;
+        }
+
         /// <summary>Ends the running ad as failed (owner destroyed). No-op when idle.</summary>
         public static void Cancel()
         {

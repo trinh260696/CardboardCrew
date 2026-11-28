@@ -25,6 +25,9 @@ namespace CardboardCrew.Game
         public static bool RecordPlays;
         public static readonly List<PlayRecord> Recorded = new List<PlayRecord>();
 
+        /// <summary>Test hook: how many times a pooled source was actually started.</summary>
+        public static int StartedCount { get; private set; }
+
         static readonly VoiceLimiter Limiter = new VoiceLimiter(VoiceCooldownSeconds);
         static AudioSource[] _pool;
         static int _next;
@@ -50,17 +53,21 @@ namespace CardboardCrew.Game
         {
             SaveService.Progress.Muted = muted;
             SaveService.SaveProgress();
-            if (!AdService.Busy) AudioListener.pause = muted; // during an ad AdService owns the listener
+            if (AdService.Busy) AdService.OnMuteChanged(muted); // the ad restores the player's latest choice when it ends
+            else AudioListener.pause = muted;                   // during an ad AdService owns the listener
         }
 
         static void Emit(AudioClip[] clips)
         {
             if (clips == null || clips.Length == 0 || !Application.isPlaying) return;
+            // Muted / paused listener: drop the sound, a paused source would fire on unpause and hog the pool.
+            if (AudioListener.pause || SaveService.Progress.Muted) return;
             var clip = clips[clips.Length == 1 ? 0 : Random.Range(0, clips.Length)];
             if (clip == null) return;
             var source = NextSource();
             source.clip = clip;
             source.Play();
+            StartedCount++;
         }
 
         static AudioSource NextSource()
@@ -96,6 +103,7 @@ namespace CardboardCrew.Game
             Catalog = null;
             RecordPlays = false;
             Recorded.Clear();
+            StartedCount = 0;
             Limiter.Clear();
             if (_pool != null && _pool[0] != null) Object.Destroy(_pool[0].gameObject);
             _pool = null;

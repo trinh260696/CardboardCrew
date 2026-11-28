@@ -105,6 +105,71 @@ namespace CardboardCrew.Tests.PlayMode
             Assert.AreEqual(2, AudioService.Recorded.FindAll(r => r.Event == AudioEvent.TimeWarning).Count);
         }
 
+        static AudioCatalog CatalogWithBomb(out AudioClip clip)
+        {
+            clip = AudioClip.Create("test_bomb", 441, 1, 44100, false);
+            var catalog = ScriptableObject.CreateInstance<AudioCatalog>();
+            catalog.Events.Add(new AudioCatalog.EventEntry { Event = AudioEvent.BombExplode, Clips = new[] { clip } });
+            return catalog;
+        }
+
+        [UnityTest]
+        public IEnumerator Muted_PlaysAreDropped_NothingBurstsOnUnmute()
+        {
+            var catalog = CatalogWithBomb(out var clip);
+            AudioService.Catalog = catalog;
+            AudioService.Play(AudioEvent.BombExplode);
+            Assert.AreEqual(1, AudioService.StartedCount, "unmuted play must start a source");
+            AudioService.SetMuted(true);
+            int before = AudioService.StartedCount;
+            AudioService.Play(AudioEvent.BombExplode);
+            AudioService.Voice("Nobody", 1);
+            yield return null;
+            Assert.AreEqual(before, AudioService.StartedCount, "muted play must not start a source");
+            AudioService.SetMuted(false);
+            yield return null;
+            Assert.AreEqual(before, AudioService.StartedCount, "nothing queued may fire on unmute");
+            Object.Destroy(catalog);
+            Object.Destroy(clip);
+        }
+
+        [UnityTest]
+        public IEnumerator Mute_ChosenDuringAd_UnmuteDuringAd_RestoresUnmuted()
+        {
+            var manual = new ManualAdPlatform { Behaviour = ManualAdPlatform.Mode.Manual };
+            Platform.Use(manual);
+            SaveService.Load();
+            AudioService.SetMuted(true); // player was muted when the ad was requested
+            AdService.ShowMidgame(() => { });
+            manual.Start();
+            Assert.IsTrue(AudioListener.pause);
+            AudioService.SetMuted(false);
+            Assert.IsFalse(SaveService.Progress.Muted);
+            Assert.IsTrue(AudioListener.pause, "listener stays paused while the ad runs");
+            manual.Finish();
+            yield return null;
+            Assert.IsFalse(AudioListener.pause, "the unmute chosen during the ad is honoured afterwards");
+            Assert.IsFalse(SaveService.Progress.Muted);
+        }
+
+        [UnityTest]
+        public IEnumerator Mute_ChosenDuringAd_StaysMutedAfterAd()
+        {
+            var manual = new ManualAdPlatform { Behaviour = ManualAdPlatform.Mode.Manual };
+            Platform.Use(manual);
+            SaveService.Load();
+            AdService.ShowMidgame(() => { });
+            manual.Start();
+            Assert.IsTrue(AudioListener.pause);
+            AudioService.SetMuted(true);
+            Assert.IsTrue(SaveService.Progress.Muted);
+            Assert.IsTrue(AudioListener.pause);
+            manual.Finish();
+            yield return null;
+            Assert.IsTrue(AudioListener.pause, "the mute chosen during the ad is honoured afterwards");
+            Assert.IsTrue(SaveService.Progress.Muted);
+        }
+
         [UnityTest]
         public IEnumerator Voice_IsRateLimitedPerActor()
         {

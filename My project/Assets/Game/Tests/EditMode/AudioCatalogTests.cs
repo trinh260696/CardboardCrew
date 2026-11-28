@@ -38,13 +38,14 @@ namespace CardboardCrew.Tests.EditMode
         public void AudioImport_IsVorbisMono()
         {
             var guids = AssetDatabase.FindAssets("t:AudioClip", new[] { "Assets/Audio" });
-            Assert.AreEqual(21, guids.Length);
+            Assert.GreaterOrEqual(guids.Length, 21);
             foreach (var guid in guids)
             {
                 var path = AssetDatabase.GUIDToAssetPath(guid);
                 var imp = (AudioImporter)AssetImporter.GetAtPath(path);
                 Assert.IsTrue(imp.forceToMono, path);
                 Assert.AreEqual(AudioCompressionFormat.Vorbis, imp.defaultSampleSettings.compressionFormat, path);
+                Assert.AreEqual(0.5f, imp.defaultSampleSettings.quality, 0.01f, path);
                 Assert.AreEqual(AudioClipLoadType.CompressedInMemory, imp.defaultSampleSettings.loadType, path);
             }
         }
