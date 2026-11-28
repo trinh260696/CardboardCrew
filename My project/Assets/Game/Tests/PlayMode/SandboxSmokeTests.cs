@@ -49,7 +49,6 @@ namespace CardboardCrew.Tests.PlayMode
         {
             Time.timeScale = 1f;
             BoosterController.Store = new MemoryStore();
-            BoosterController.Ads = new FakeRewardedAds();
             yield return SceneManager.LoadSceneAsync("Sandbox", LoadSceneMode.Single);
             yield return null;
             try

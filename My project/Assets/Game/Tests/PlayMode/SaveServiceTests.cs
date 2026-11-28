@@ -99,7 +99,6 @@ namespace CardboardCrew.Tests.PlayMode
             _world.Match();
             var player = _world.Player(Vector3.zero);
             var boosters = player.gameObject.AddComponent<BoosterController>();
-            BoosterController.Ads = new FakeRewardedAds();
             boosters.WatchAdFor(BoosterKind.TrapBat, null);
             float end = Time.realtimeSinceStartup + 5f;
             while (!_kv.HasKey(SaveService.BoostersKey) && Time.realtimeSinceStartup < end) yield return null;

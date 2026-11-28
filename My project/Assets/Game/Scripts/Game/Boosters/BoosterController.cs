@@ -7,7 +7,6 @@ namespace CardboardCrew.Game
     /// <summary>On the player: spends / collects boosters, runs rewarded ads and saves the inventory.</summary>
     public sealed class BoosterController : MonoBehaviour
     {
-        public static IRewardedAds Ads = new FakeRewardedAds();
         public static IBoosterStore Store = new PlayerPrefsBoosterStore();
 
         public BoosterPrefabs Prefabs;
@@ -15,11 +14,9 @@ namespace CardboardCrew.Game
 
         Hideable _body;
         bool _adPending;
-        float _timeScaleBeforeAd = 1f;
 
         public static void ResetDefaults()
         {
-            Ads = new FakeRewardedAds();
             Store = new PlayerPrefsBoosterStore();
         }
 
@@ -141,57 +138,35 @@ namespace CardboardCrew.Game
             return BoosterCatalog.GoesInSlot(k) && Inventory.TryPickUp(k);
         }
 
-        /// <summary>Shows a rewarded ad (game paused meanwhile); on reward adds one <paramref name="k"/> and saves.</summary>
+        /// <summary>Shows a rewarded ad via <see cref="AdService"/>; on reward adds one <paramref name="k"/> and saves.</summary>
         public void WatchAdFor(BoosterKind k, Action<bool> done)
         {
-            var ads = Ads;
             var match = MatchController.Instance;
             bool matchOver = match != null && match.Rules != null && match.Rules.State != MatchState.Playing;
-            if (_adPending || matchOver || BoosterCatalog.GroupOf(k) != BoosterGroup.Rewarded || ads == null || !ads.IsAvailable)
+            if (_adPending || matchOver || BoosterCatalog.GroupOf(k) != BoosterGroup.Rewarded || Platform.Current.AdblockDetected)
             {
                 done?.Invoke(false);
                 return;
             }
             _adPending = true;
-            _timeScaleBeforeAd = Time.timeScale;
-            Time.timeScale = 0f;
-            try
+            AdService.ShowRewarded(rewarded =>
             {
-                ads.Show(rewarded =>
+                if (!_adPending) return; // controller destroyed meanwhile
+                _adPending = false;
+                if (rewarded)
                 {
-                    if (!_adPending) return; // already finished (or controller destroyed)
-                    EndAd();
-                    if (rewarded)
-                    {
-                        Inventory.Add(k);
-                        Save();
-                    }
-                    done?.Invoke(rewarded);
-                });
-            }
-            catch (Exception e)
-            {
-                Debug.LogException(e);
-                if (_adPending)
-                {
-                    EndAd();
-                    done?.Invoke(false);
+                    Inventory.Add(k);
+                    Save();
                 }
-            }
-        }
-
-        void EndAd()
-        {
-            _adPending = false;
-            // If the match ended while the ad was showing, the end-of-match freeze wins over the saved time scale.
-            var match = MatchController.Instance;
-            bool matchOver = match != null && match.Rules != null && match.Rules.State != MatchState.Playing;
-            Time.timeScale = matchOver ? 0f : _timeScaleBeforeAd;
+                done?.Invoke(rewarded);
+            });
         }
 
         void OnDestroy()
         {
-            if (_adPending) EndAd();
+            if (!_adPending) return;
+            _adPending = false;
+            AdService.Cancel(); // restores time scale / audio / blocker
         }
 
         void Save() => Store.Save(Inventory.Serialize());

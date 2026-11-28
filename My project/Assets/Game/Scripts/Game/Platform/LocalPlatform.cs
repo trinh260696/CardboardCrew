@@ -21,7 +21,9 @@ namespace CardboardCrew.Game
         public string Name => "Local";
         public bool IsReady { get; private set; }
         public IKeyValueStore Store { get; set; } = new PlayerPrefsStore();
-        public bool AdblockDetected => false;
+        /// <summary>Tests set this to simulate an ad blocker.</summary>
+        public bool Adblock;
+        public bool AdblockDetected => Adblock;
 
         public void Init(Action done)
         {

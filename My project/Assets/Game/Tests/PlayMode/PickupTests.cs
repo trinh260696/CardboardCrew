@@ -24,7 +24,6 @@ namespace CardboardCrew.Tests.PlayMode
             _world = new TestWorld();
             _world.BakeNavMesh();
             BoosterController.Store = new MemoryStore();
-            BoosterController.Ads = new FakeRewardedAds();
         }
 
         [TearDown]
@@ -32,6 +31,10 @@ namespace CardboardCrew.Tests.PlayMode
         {
             _world.Dispose();
             BoosterController.ResetDefaults();
+            Platform.ResetForTests();
+            AdService.ResetForTests();
+            UiBlocker.DestroyForTests();
+            AudioListener.pause = false;
             Time.timeScale = 1f;
         }
 

@@ -17,14 +17,6 @@ namespace CardboardCrew.Tests.PlayMode
             public void Save(string data) => Data = data;
         }
 
-        sealed class DelayedAds : IRewardedAds
-        {
-            public System.Action<bool> Pending;
-            public bool IsAvailable => true;
-            public void Show(System.Action<bool> onDone) { Pending = onDone; }
-            public void Complete(bool ok) { var p = Pending; Pending = null; p?.Invoke(ok); }
-        }
-
         TestWorld _world;
         readonly System.Collections.Generic.List<Camera> _disabledCameras = new System.Collections.Generic.List<Camera>();
 
@@ -34,7 +26,6 @@ namespace CardboardCrew.Tests.PlayMode
             _world = new TestWorld(40f);
             _world.BakeNavMesh();
             BoosterController.Store = new MemoryStore();
-            BoosterController.Ads = new FakeRewardedAds();
         }
 
         [TearDown]
@@ -45,6 +36,10 @@ namespace CardboardCrew.Tests.PlayMode
             _disabledCameras.Clear();
             _world.Dispose();
             BoosterController.ResetDefaults();
+            Platform.ResetForTests();
+            AdService.ResetForTests();
+            UiBlocker.DestroyForTests();
+            AudioListener.pause = false;
             Time.timeScale = 1f;
         }
 
@@ -114,8 +109,8 @@ namespace CardboardCrew.Tests.PlayMode
         {
             var match = _world.Match();
             var boosters = _world.Player(Vector3.zero).gameObject.AddComponent<BoosterController>();
-            var ads = new DelayedAds();
-            BoosterController.Ads = ads;
+            var ads = new ManualAdPlatform { Behaviour = ManualAdPlatform.Mode.Manual };
+            Platform.Use(ads);
             bool? result = null;
             boosters.WatchAdFor(BoosterKind.TrapBat, ok => result = ok);
             Assert.AreEqual(0f, Time.timeScale);
@@ -124,7 +119,7 @@ namespace CardboardCrew.Tests.PlayMode
             Assert.AreEqual(MatchState.Lost, match.Rules.State);
             Assert.AreEqual(0f, Time.timeScale);
 
-            ads.Complete(true);
+            ads.Finish();
             Assert.IsTrue(result.HasValue);
             Assert.AreEqual(0f, Time.timeScale, "ad end un-froze the finished match");
             yield return null;

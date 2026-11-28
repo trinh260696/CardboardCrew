@@ -16,28 +16,6 @@ namespace CardboardCrew.Tests.PlayMode
             public void Save(string data) => Data = data;
         }
 
-        sealed class DelayedAds : IRewardedAds
-        {
-            public System.Action<bool> Pending;
-            public int Shown;
-            public bool IsAvailable => true;
-            public void Show(System.Action<bool> onDone) { Shown++; Pending = onDone; }
-            public void Complete(bool ok) { var p = Pending; Pending = null; p?.Invoke(ok); }
-        }
-
-        sealed class ThrowingAds : IRewardedAds
-        {
-            public bool IsAvailable => true;
-            public void Show(System.Action<bool> onDone) => throw new System.InvalidOperationException("sdk boom");
-        }
-
-        sealed class UnavailableAds : IRewardedAds
-        {
-            public int Shown;
-            public bool IsAvailable => false;
-            public void Show(System.Action<bool> onDone) { Shown++; onDone?.Invoke(true); }
-        }
-
         static int ActiveNamed(string name)
         {
             int n = 0;
@@ -48,7 +26,7 @@ namespace CardboardCrew.Tests.PlayMode
 
         TestWorld _world;
         MemoryStore _store;
-        FakeRewardedAds _ads;
+        ManualAdPlatform _ads;
 
         [SetUp]
         public void SetUp()
@@ -56,9 +34,9 @@ namespace CardboardCrew.Tests.PlayMode
             _world = new TestWorld();
             _world.BakeNavMesh();
             _store = new MemoryStore();
-            _ads = new FakeRewardedAds();
+            _ads = new ManualAdPlatform();
+            Platform.Use(_ads);
             BoosterController.Store = _store;
-            BoosterController.Ads = _ads;
         }
 
         [TearDown]
@@ -66,6 +44,10 @@ namespace CardboardCrew.Tests.PlayMode
         {
             _world.Dispose();
             BoosterController.ResetDefaults();
+            Platform.ResetForTests();
+            AdService.ResetForTests();
+            UiBlocker.DestroyForTests();
+            AudioListener.pause = false;
             Time.timeScale = 1f;
         }
 
@@ -189,7 +171,7 @@ namespace CardboardCrew.Tests.PlayMode
             _world.Match();
             var player = _world.Player(Vector3.zero);
             var boosters = WithBoosters(player);
-            _ads.NextResult = false;
+            _ads.Behaviour = ManualAdPlatform.Mode.Error;
             boosters.WatchAdFor(BoosterKind.TrapBat, null);
             yield return null;
             Assert.AreEqual(0, boosters.Inventory.Count(BoosterKind.TrapBat));
@@ -201,13 +183,13 @@ namespace CardboardCrew.Tests.PlayMode
         {
             _world.Match();
             var boosters = WithBoosters(_world.Player(Vector3.zero));
-            var ads = new DelayedAds();
-            BoosterController.Ads = ads;
+            var ads = new ManualAdPlatform { Behaviour = ManualAdPlatform.Mode.Manual };
+            Platform.Use(ads);
             bool? result = null;
             boosters.WatchAdFor(BoosterKind.TrapBat, ok => result = ok);
             Assert.AreEqual(0f, Time.timeScale);
             Assert.IsNull(result);
-            ads.Complete(true);
+            ads.Finish();
             Assert.AreEqual(1f, Time.timeScale);
             Assert.AreEqual(true, result);
             Assert.AreEqual(1, boosters.Inventory.Count(BoosterKind.TrapBat));
@@ -219,14 +201,14 @@ namespace CardboardCrew.Tests.PlayMode
         {
             _world.Match();
             var boosters = WithBoosters(_world.Player(Vector3.zero));
-            var ads = new DelayedAds();
-            BoosterController.Ads = ads;
+            var ads = new ManualAdPlatform { Behaviour = ManualAdPlatform.Mode.Manual };
+            Platform.Use(ads);
             boosters.WatchAdFor(BoosterKind.TrapBat, null);
             bool? second = null;
             boosters.WatchAdFor(BoosterKind.TrapBat, ok => second = ok);
             Assert.AreEqual(false, second);
-            Assert.AreEqual(1, ads.Shown);
-            ads.Complete(true);
+            Assert.AreEqual(1, ads.Requests);
+            ads.Finish();
             Assert.AreEqual(1f, Time.timeScale);
             Assert.AreEqual(1, boosters.Inventory.Count(BoosterKind.TrapBat));
             yield return null;
@@ -237,7 +219,7 @@ namespace CardboardCrew.Tests.PlayMode
         {
             _world.Match();
             var boosters = WithBoosters(_world.Player(Vector3.zero));
-            BoosterController.Ads = new ThrowingAds();
+            _ads.Behaviour = ManualAdPlatform.Mode.Throw;
             bool? result = null;
             LogAssert.ignoreFailingMessages = true;
             try
@@ -247,7 +229,7 @@ namespace CardboardCrew.Tests.PlayMode
                 Assert.AreEqual(1f, Time.timeScale);
                 Assert.AreEqual(0, boosters.Inventory.Count(BoosterKind.TrapBat));
                 // the pending guard must be cleared so a later ad works
-                BoosterController.Ads = _ads;
+                _ads.Behaviour = ManualAdPlatform.Mode.Finish;
                 result = null;
                 boosters.WatchAdFor(BoosterKind.TrapBat, ok => result = ok);
                 Assert.AreEqual(true, result);
@@ -261,12 +243,12 @@ namespace CardboardCrew.Tests.PlayMode
         {
             _world.Match();
             var boosters = WithBoosters(_world.Player(Vector3.zero));
-            var ads = new UnavailableAds();
-            BoosterController.Ads = ads;
+            var ads = new ManualAdPlatform { Adblock = true };
+            Platform.Use(ads);
             bool? result = null;
             boosters.WatchAdFor(BoosterKind.TrapBat, ok => result = ok);
             Assert.AreEqual(false, result);
-            Assert.AreEqual(0, ads.Shown);
+            Assert.AreEqual(0, ads.Requests);
             Assert.AreEqual(1f, Time.timeScale);
             Assert.AreEqual(0, boosters.Inventory.Count(BoosterKind.TrapBat));
             yield return null;
@@ -277,7 +259,7 @@ namespace CardboardCrew.Tests.PlayMode
         {
             _world.Match();
             var boosters = WithBoosters(_world.Player(Vector3.zero));
-            BoosterController.Ads = new DelayedAds();
+            Platform.Use(new ManualAdPlatform { Behaviour = ManualAdPlatform.Mode.Manual });
             boosters.WatchAdFor(BoosterKind.TrapBat, null);
             Assert.AreEqual(0f, Time.timeScale);
             Object.Destroy(boosters);

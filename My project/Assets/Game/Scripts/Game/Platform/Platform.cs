@@ -17,6 +17,7 @@ namespace CardboardCrew.Game
         {
             Current = p ?? new LocalPlatform();
             SaveService.Invalidate();
+            AdService.OnPlatformChanged();
         }
 
         static GameplayTracker NewTracker()
@@ -37,6 +38,7 @@ namespace CardboardCrew.Game
             Current = new LocalPlatform();
             SaveService.Invalidate();
             Gameplay = NewTracker();
+            AdService.OnPlatformChanged();
         }
     }
 }
