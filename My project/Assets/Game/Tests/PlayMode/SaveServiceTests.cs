@@ -49,13 +49,45 @@ namespace CardboardCrew.Tests.PlayMode
         [UnityTest]
         public IEnumerator Save_MergesWithStoredHigherUnlock()
         {
+            SaveService.Load(); // store empty -> 0
+            Assert.AreEqual(0, SaveService.Progress.HighestUnlockedLevel);
             var stored = new ProgressData();
             stored.Unlock(6);
-            _kv.SetString(SaveService.ProgressKey, stored.ToJson());
+            _kv.SetString(SaveService.ProgressKey, stored.ToJson()); // another session wrote 6 after our load
             SaveService.Progress.Unlock(2);
             SaveService.SaveProgress();
             Assert.AreEqual(6, ProgressData.FromJson(_kv.GetString(SaveService.ProgressKey, "")).HighestUnlockedLevel);
             Assert.AreEqual(6, SaveService.Progress.HighestUnlockedLevel);
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator Save_MergesTutorialSeenWithOr()
+        {
+            SaveService.Load();
+            var stored = new ProgressData { TutorialSeen = true };
+            _kv.SetString(SaveService.ProgressKey, stored.ToJson());
+            Assert.IsFalse(SaveService.Progress.TutorialSeen);
+            SaveService.SaveProgress();
+            Assert.IsTrue(ProgressData.FromJson(_kv.GetString(SaveService.ProgressKey, "")).TutorialSeen);
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator PlatformSwap_ReloadsProgressFromNewStore()
+        {
+            var a = new ProgressData();
+            a.Unlock(4);
+            _kv.SetString(SaveService.ProgressKey, a.ToJson());
+            Assert.AreEqual(4, SaveService.Progress.HighestUnlockedLevel);
+            var kv2 = new MemKv();
+            var b = new ProgressData();
+            b.Unlock(9);
+            kv2.SetString(SaveService.ProgressKey, b.ToJson());
+            var local2 = new LocalPlatform();
+            local2.Store = kv2;
+            Platform.Use(local2);
+            Assert.AreEqual(9, SaveService.Progress.HighestUnlockedLevel);
             yield return null;
         }
 

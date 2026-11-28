@@ -32,7 +32,9 @@ namespace CardboardCrew.Game
         public static void SaveProgress()
         {
             var p = Progress;
-            p.Unlock(ReadStored().HighestUnlockedLevel);
+            var stored = ReadStored();
+            p.Unlock(stored.HighestUnlockedLevel);
+            p.TutorialSeen |= stored.TutorialSeen;
             Store.SetString(ProgressKey, p.ToJson());
         }
 
@@ -43,6 +45,9 @@ namespace CardboardCrew.Game
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetOnLoad() => ResetForTests();
 
-        public static void ResetForTests() => _progress = null;
+        /// <summary>Drops the cached progress so the next access reloads from the current platform store.</summary>
+        public static void Invalidate() => _progress = null;
+
+        public static void ResetForTests() => Invalidate();
     }
 }

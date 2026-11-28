@@ -13,7 +13,11 @@ namespace CardboardCrew.Game
         public static IGamePlatform Current { get; private set; } = new LocalPlatform();
         public static GameplayTracker Gameplay { get; private set; } = NewTracker();
 
-        public static void Use(IGamePlatform p) => Current = p ?? new LocalPlatform();
+        public static void Use(IGamePlatform p)
+        {
+            Current = p ?? new LocalPlatform();
+            SaveService.Invalidate();
+        }
 
         static GameplayTracker NewTracker()
         {
@@ -31,6 +35,7 @@ namespace CardboardCrew.Game
         {
             (Current as LocalPlatform)?.Dispose();
             Current = new LocalPlatform();
+            SaveService.Invalidate();
             Gameplay = NewTracker();
         }
     }
