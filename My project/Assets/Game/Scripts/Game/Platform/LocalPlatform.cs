@@ -20,7 +20,7 @@ namespace CardboardCrew.Game
 
         public string Name => "Local";
         public bool IsReady { get; private set; }
-        public IKeyValueStore Store { get; } = new PlayerPrefsStore();
+        public IKeyValueStore Store { get; set; } = new PlayerPrefsStore();
         public bool AdblockDetected => false;
 
         public void Init(Action done)

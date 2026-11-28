@@ -1,17 +1,12 @@
-using UnityEngine;
-
 namespace CardboardCrew.Game
 {
+    /// <summary>Default booster store: adapter over <see cref="SaveService"/> (platform key-value store).</summary>
     public sealed class PlayerPrefsBoosterStore : IBoosterStore
     {
-        public const string Key = "cc.boosters";
+        public const string Key = SaveService.BoostersKey;
 
-        public string Load() => PlayerPrefs.GetString(Key, "");
+        public string Load() => SaveService.LoadBoosters();
 
-        public void Save(string data)
-        {
-            PlayerPrefs.SetString(Key, data ?? "");
-            PlayerPrefs.Save();
-        }
+        public void Save(string data) => SaveService.SaveBoosters(data);
     }
 }

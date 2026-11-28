@@ -1,0 +1,34 @@
+using System;
+using UnityEngine;
+
+namespace CardboardCrew.Core
+{
+    /// <summary>Persistent player progress (JSON). Unlocking never goes backwards; corrupt data falls back to defaults.</summary>
+    [Serializable]
+    public sealed class ProgressData
+    {
+        public int Version = 1;
+        public int HighestUnlockedLevel = 0;
+        public bool TutorialSeen;
+        public bool Muted;
+
+        public string ToJson() => JsonUtility.ToJson(this);
+
+        public static ProgressData FromJson(string json)
+        {
+            var p = new ProgressData();
+            if (!string.IsNullOrEmpty(json))
+            {
+                try { JsonUtility.FromJsonOverwrite(json, p); }
+                catch (Exception) { p = new ProgressData(); }
+            }
+            if (p.HighestUnlockedLevel < 0) p.HighestUnlockedLevel = 0;
+            return p;
+        }
+
+        public void Unlock(int levelIndex)
+        {
+            if (levelIndex > HighestUnlockedLevel) HighestUnlockedLevel = levelIndex;
+        }
+    }
+}
