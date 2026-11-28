@@ -39,7 +39,7 @@ Làm một game casual chơi nhanh trên trình duyệt để **phát hành tr�
 - **CrazyGames SDK cho Unity** **[Người dùng]**:
   - Báo `gameplayStart` / `gameplayStop` (bắt đầu/dừng chơi thật, kể cả khi tạm dừng, vào menu, xem quảng cáo).
   - Quảng cáo giữa màn (midgame) và quảng cáo xem để nhận thưởng (rewarded).
-  - `loadingStart` / `loadingStop` khi tải màn.
+  - ~~`loadingStart` / `loadingStop` khi tải màn.~~ *(Cập nhật 2026-11-28: tài liệu CrazyGames ghi rõ không áp dụng cho Unity — quá trình tải do Unity loader báo.)*
   - Lưu tiến trình qua mô-đun dữ liệu của SDK (đồng bộ theo tài khoản CrazyGames), dự phòng PlayerPrefs khi chạy ngoài CrazyGames **[Đề xuất]**.
   - Tắt âm thanh và tạm dừng game khi quảng cáo chạy.
 - Kích thước tải ban đầu tính từ lúc bắt đầu tải đến lúc bắt đầu chơi; tài nguyên các màn sau có thể tải dần (Addressables) mà không tính vào con số này.
