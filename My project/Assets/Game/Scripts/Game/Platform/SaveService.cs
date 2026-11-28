@@ -1,3 +1,4 @@
+using System;
 using CardboardCrew.Core;
 using UnityEngine;
 
@@ -47,6 +48,16 @@ namespace CardboardCrew.Game
 
         /// <summary>Drops the cached progress so the next access reloads from the current platform store.</summary>
         public static void Invalidate() => _progress = null;
+
+        /// <summary>Raised after a late-ready platform store was reconciled; live holders of saved data should re-read it.</summary>
+        public static event Action Reloaded;
+
+        /// <summary>Drops cached progress and tells live holders (e.g. the booster controller) to re-read the store.</summary>
+        public static void Reload()
+        {
+            Invalidate();
+            Reloaded?.Invoke();
+        }
 
         static bool _mutedChanged;
 

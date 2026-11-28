@@ -24,6 +24,16 @@ namespace CardboardCrew.Game
         {
             _body = GetComponent<Hideable>();
             Inventory = BoosterInventory.Deserialize(Store.Load());
+            SaveService.Reloaded += OnStoreReloaded;
+        }
+
+        /// <summary>The platform store became ready late: lift each live count to the stored one so a later save never wipes it.</summary>
+        void OnStoreReloaded()
+        {
+            if (Inventory == null) return;
+            var stored = BoosterInventory.Deserialize(Store.Load());
+            foreach (var k in BoosterCatalog.RewardedKinds)
+                if (stored.Count(k) > Inventory.Count(k)) Inventory.Add(k, stored.Count(k) - Inventory.Count(k));
         }
 
         bool CanAct()
@@ -164,6 +174,7 @@ namespace CardboardCrew.Game
 
         void OnDestroy()
         {
+            SaveService.Reloaded -= OnStoreReloaded;
             if (!_adPending) return;
             _adPending = false;
             AdService.Cancel(); // restores time scale / audio / blocker

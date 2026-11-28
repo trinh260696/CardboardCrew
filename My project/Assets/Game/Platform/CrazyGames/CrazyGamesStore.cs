@@ -21,8 +21,6 @@ namespace CardboardCrew.Game
         /// <summary>(key, cloudValue, localValue) -> value to store. Used on flush when the cloud already holds the key.</summary>
         public Func<string, string, string, string> Merge;
 
-        public bool HasPending => _pending.Count > 0;
-
         public void Flush()
         {
             if (!_b.IsInitialized || _pending.Count == 0) return;

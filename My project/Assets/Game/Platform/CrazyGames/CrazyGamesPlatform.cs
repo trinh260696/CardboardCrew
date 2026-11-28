@@ -26,9 +26,8 @@ namespace CardboardCrew.Game
             {
                 IsReady = true;
                 // Cloud saves are merged with whatever the game wrote before the SDK was ready, then the game reloads them.
-                bool hadPending = _store.HasPending;
                 _store.Flush();
-                if (hadPending) SaveService.Invalidate();
+                SaveService.Reload();
                 try { _b.HasAdblock(x => { if (x) AdblockDetected = true; }); }
                 catch (Exception e) { Debug.LogException(e); }
                 // Gameplay started before the SDK was ready (Boot timeout) is replayed now.
