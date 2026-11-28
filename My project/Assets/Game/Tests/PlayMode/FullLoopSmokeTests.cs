@@ -91,5 +91,30 @@ namespace CardboardCrew.Tests.PlayMode
             Assert.AreEqual(1f, Time.timeScale);
             Assert.IsNotNull(Object.FindAnyObjectByType<MenuController>());
         }
+
+        [UnityTest]
+        public IEnumerator Boot_Play_Caught_Midgame_Retry_NoUnlock()
+        {
+            var ads = new ManualAdPlatform();
+            Platform.Use(ads);
+
+            yield return SceneManager.LoadSceneAsync("Boot", LoadSceneMode.Single);
+            yield return WaitUntilScene("Sandbox", 10f);
+            Assert.AreEqual("Sandbox", SceneManager.GetActiveScene().name);
+            var panel = Object.FindAnyObjectByType<ResultPanel>();
+            Assert.IsNotNull(panel);
+
+            MatchController.Instance.OnPlayerCaught();
+
+            float end = Time.realtimeSinceStartup + 8f;
+            while (!panel.IsVisible && Time.realtimeSinceStartup < end) yield return null;
+            Assert.IsTrue(panel.IsVisible, "result panel never showed after being caught");
+            Assert.AreEqual(MatchState.Lost, MatchController.Instance.Rules.State);
+            Assert.AreEqual(1, ads.Requests, "exactly one midgame");
+            Assert.IsFalse(AdService.Busy);
+            Assert.AreEqual(0, SaveService.Progress.HighestUnlockedLevel, "a loss must not unlock");
+            Assert.IsTrue(panel.RetryButton.gameObject.activeSelf);
+            Assert.IsFalse(panel.NextButton.gameObject.activeSelf);
+        }
     }
 }

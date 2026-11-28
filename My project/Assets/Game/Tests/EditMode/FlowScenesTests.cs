@@ -15,6 +15,7 @@ namespace CardboardCrew.Tests.EditMode
             Assert.AreEqual("Assets/Game/Scenes/Menu.unity", scenes[1].path);
             Assert.AreEqual("Assets/Game/Scenes/Sandbox.unity", scenes[2].path);
             Assert.IsTrue(scenes[0].enabled && scenes[1].enabled && scenes[2].enabled);
+            for (int i = 3; i < scenes.Length; i++) Assert.IsFalse(scenes[i].enabled, "extra scene enabled: " + scenes[i].path);
         }
 
         [Test]

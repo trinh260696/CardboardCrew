@@ -116,7 +116,8 @@ namespace CardboardCrew.EditorTools
         static void SetBuildOrder()
         {
             var first = new[] { BootPath, MenuPath, SandboxSceneBuilder.ScenePath };
-            var rest = EditorBuildSettings.scenes.Where(s => !first.Contains(s.path)).ToList();
+            // Only the flow scenes ship; any other scene stays listed but disabled.
+            var rest = EditorBuildSettings.scenes.Where(s => !first.Contains(s.path)).Select(s => new EditorBuildSettingsScene(s.path, false));
             var all = first.Select(p => new EditorBuildSettingsScene(p, true)).Concat(rest);
             EditorBuildSettings.scenes = all.ToArray();
         }

@@ -5,7 +5,7 @@ Game: Cardboard Crew (Unity 6, WebGL). Tài liệu này là các bước build, 
 ## 1. Build bằng cửa sổ CrazySDK
 
 1. Mở Unity, menu `CrazySDK > Go to Build` (hoặc dùng nhanh `CrazySDK > Release Build`).
-2. Chọn biến thể **Release** (nén Brotli, đã tối ưu sẵn bởi SDK). Tuỳ chọn "supports mobile" để mặc định như đã lưu trong EditorPrefs.
+2. Chọn biến thể **Release** (nén Brotli, đã tối ưu sẵn bởi SDK). BẬT tuỳ chọn "supports mobile" (game phải chạy trên điện thoại).
 3. Thứ tự scene trong Build Settings phải là: Boot (0), Menu (1), Sandbox (2).
 4. Kết quả nằm ở thư mục `Builds/CrazyGamesRelease`. Khi tải lên CrazyGames phải tải **toàn bộ thư mục** (không chỉ riêng `Build/`), kèm `index.html` và các file còn lại.
 5. Cách thay thế (dòng lệnh, đã có sẵn trong dự án): menu `CardboardCrew > Build CrazyGames Release`, hoặc batch:
@@ -39,9 +39,9 @@ Game: Cardboard Crew (Unity 6, WebGL). Tài liệu này là các bước build, 
 
 ## 6. Kết quả build CrazyGames Release
 
-Ngày 2026-11-28, build Release chạy thành công ở chế độ batch (16,5 phút) bằng `CardboardCrew.EditorTools.WebBuild.BuildCrazyGamesRelease` (gọi `CrazyGames.Builder.DoReleaseBuild`, không tuỳ chọn mobile).
+Ngày 2026-11-28, build Release chạy thành công ở chế độ batch (23,4 phút) bằng `CardboardCrew.EditorTools.WebBuild.BuildCrazyGamesRelease` (gọi `CrazyGames.Builder.DoReleaseBuild` với tuỳ chọn hỗ trợ mobile BẬT, nên SDK tạo thêm các bản wasm giới hạn bộ nhớ và dữ liệu ASTC). Lệnh xoá thư mục cũ trước khi build và báo lỗi (thoát mã 1 ở chế độ batch) nếu không có `index.html`, `.wasm.br`, `.data.br` mới.
 
-- Thư mục: `Builds/CrazyGamesRelease`, tổng 25,3 MB trên đĩa.
-- Có hai bản dữ liệu texture (DXT và ASTC, mỗi file khoảng 9,5 MB); mỗi người chơi chỉ tải một, nên mức tải thực tế khoảng 15,8 MB (wasm 6,3 MB, framework 72 KB).
+- Thư mục: `Builds/CrazyGamesRelease`, tổng 37,9 MB trên đĩa (chứa nhiều biến thể cho thiết bị khác nhau).
+- Mỗi người chơi chỉ tải một bộ: máy tính dùng dữ liệu DXT (9,5 MB) + wasm (6,3 MB) + framework; điện thoại dùng dữ liệu ASTC (9,5 MB) + wasm phù hợp bộ nhớ máy (6,3 MB). Mức tải thực tế khoảng 15,8 MB, dưới mục tiêu 20 MB.
+- Chỉ ba scene được phát hành: Boot, Menu, Sandbox (SampleScene đã tắt trong Build Settings).
 - Chưa mở thử ở localhost trên trình duyệt: người dùng cần làm bước mục 2 trước khi nộp.
-
