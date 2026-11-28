@@ -1,45 +1,65 @@
 using System;
-using CrazyGames;
 using UnityEngine;
 
 namespace CardboardCrew.Game
 {
-    /// <summary>IGamePlatform backed by the CrazyGames SDK.</summary>
+    /// <summary>IGamePlatform backed by the CrazyGames SDK (through <see cref="ICrazyBackend"/>).</summary>
     public sealed class CrazyGamesPlatform : IGamePlatform
     {
-        IKeyValueStore _store;
+        readonly ICrazyBackend _b;
+        readonly CrazyGamesStore _store;
+
+        public CrazyGamesPlatform() : this(new CrazySdkBackend()) { }
+        bool _adBusy;
+        bool _wantGameplay;
+
+        public CrazyGamesPlatform(ICrazyBackend backend) { _b = backend; _store = new CrazyGamesStore(backend); }
 
         public string Name => "CrazyGames";
         public bool IsReady { get; private set; }
         public bool AdblockDetected { get; private set; }
-        public IKeyValueStore Store => _store ??= new CrazyGamesStore();
+        public IKeyValueStore Store => _store;
 
         public void Init(Action done)
         {
-            CrazySDK.Init(() =>
+            _b.Init(() =>
             {
                 IsReady = true;
-                try { CrazySDK.Ad.HasAdblock(b => AdblockDetected = b); }
+                _store.Flush();
+                try { _b.HasAdblock(x => AdblockDetected = x); }
                 catch (Exception e) { Debug.LogException(e); }
+                // Gameplay started before the SDK was ready (Boot timeout) is replayed now.
+                if (_wantGameplay) { try { _b.GameplayStart(); } catch (Exception e) { Debug.LogException(e); } }
                 done?.Invoke();
             });
         }
 
-        public void GameplayStart() { if (IsReady) CrazySDK.Game.GameplayStart(); }
-        public void GameplayStop() { if (IsReady) CrazySDK.Game.GameplayStop(); }
-        public void HappyTime() { if (IsReady) CrazySDK.Game.HappyTime(); }
+        public void GameplayStart() { _wantGameplay = true; if (IsReady) _b.GameplayStart(); }
+        public void GameplayStop() { _wantGameplay = false; if (IsReady) _b.GameplayStop(); }
+        public void HappyTime() { if (IsReady) _b.HappyTime(); }
 
-        public void RequestRewarded(Action onStarted, Action<string> onError, Action onFinished) => Request(CrazyAdType.Rewarded, onStarted, onError, onFinished);
-        public void RequestMidgame(Action onStarted, Action<string> onError, Action onFinished) => Request(CrazyAdType.Midgame, onStarted, onError, onFinished);
+        public void RequestRewarded(Action onStarted, Action<string> onError, Action onFinished) => Request(true, onStarted, onError, onFinished);
+        public void RequestMidgame(Action onStarted, Action<string> onError, Action onFinished) => Request(false, onStarted, onError, onFinished);
 
-        static void Request(CrazyAdType type, Action onStarted, Action<string> onError, Action onFinished)
+        void Request(bool rewarded, Action onStarted, Action<string> onError, Action onFinished)
         {
+            // The SDK silently ignores a request while one is in flight; callers wait for exactly one outcome.
+            if (_adBusy) { onError?.Invoke("other"); return; }
+            _adBusy = true;
             try
             {
-                CrazySDK.Ad.RequestAd(type, onStarted, e => onError?.Invoke(string.IsNullOrEmpty(e?.code) ? "other" : e.code), onFinished);
+                _b.RequestAd(rewarded, onStarted,
+                    e =>
+                    {
+                        _adBusy = false;
+                        if (e == "adblock") AdblockDetected = true;
+                        onError?.Invoke(e);
+                    },
+                    () => { _adBusy = false; onFinished?.Invoke(); });
             }
             catch (Exception ex)
             {
+                _adBusy = false;
                 Debug.LogException(ex);
                 onError?.Invoke("other");
             }

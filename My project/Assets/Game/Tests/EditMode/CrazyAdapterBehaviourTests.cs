@@ -1,0 +1,116 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using CardboardCrew.Game;
+using NUnit.Framework;
+
+namespace CardboardCrew.Tests.EditMode
+{
+    public class CrazyAdapterBehaviourTests
+    {
+        sealed class Fake : ICrazyBackend
+        {
+            public bool IsInitialized { get; set; }
+            public Action InitDone;
+            public Action<bool> AdblockCb;
+            public int Starts, Stops, Happy, AdCalls;
+            public Action AdStarted, AdFinished;
+            public Action<string> AdError;
+            public readonly Dictionary<string, string> Data = new Dictionary<string, string>();
+            public void Init(Action done) => InitDone = done;
+            public void HasAdblock(Action<bool> cb) => AdblockCb = cb;
+            public void GameplayStart() => Starts++;
+            public void GameplayStop() => Stops++;
+            public void HappyTime() => Happy++;
+            public void RequestAd(bool r, Action s, Action<string> e, Action f) { AdCalls++; AdStarted = s; AdError = e; AdFinished = f; }
+            void Need() { if (!IsInitialized) throw new InvalidOperationException("SDK not initialized"); }
+            public bool HasKey(string k) { Need(); return Data.ContainsKey(k); }
+            public string GetString(string k, string fb) { Need(); return Data.TryGetValue(k, out var v) ? v : fb; }
+            public void SetString(string k, string v) { Need(); Data[k] = v; }
+            public void DeleteKey(string k) { Need(); Data.Remove(k); }
+            public void CompleteInit() { IsInitialized = true; InitDone?.Invoke(); }
+        }
+
+        static Type Find(string name) =>
+            AppDomain.CurrentDomain.GetAssemblies().SelectMany(a => { try { return a.GetTypes(); } catch { return Type.EmptyTypes; } })
+                .First(t => t.Name == name);
+
+        static IGamePlatform NewPlatform(Fake f) => (IGamePlatform)Activator.CreateInstance(Find("CrazyGamesPlatform"), f);
+
+        [Test]
+        public void SecondAdWhileBusy_ErrorsImmediately_AndFirstStillCompletes()
+        {
+            var f = new Fake(); var p = NewPlatform(f); p.Init(null); f.CompleteInit();
+            string err = null; int fin = 0;
+            p.RequestMidgame(null, e => err = e, () => fin++);
+            string err2 = null;
+            p.RequestMidgame(null, e => err2 = e, null);
+            Assert.AreEqual("other", err2);
+            Assert.AreEqual(1, f.AdCalls);
+            f.AdFinished();
+            Assert.AreEqual(1, fin);
+            p.RequestMidgame(null, e => err = e, () => fin++);
+            Assert.AreEqual(2, f.AdCalls, "flag cleared after finish");
+        }
+
+        [Test]
+        public void BusyFlagClearedOnError()
+        {
+            var f = new Fake(); var p = NewPlatform(f); p.Init(null); f.CompleteInit();
+            p.RequestRewarded(null, e => { }, null);
+            f.AdError("unfilled");
+            p.RequestRewarded(null, e => { }, null);
+            Assert.AreEqual(2, f.AdCalls);
+        }
+
+        [Test]
+        public void AdblockErrorCode_SetsAdblockDetected()
+        {
+            var f = new Fake(); var p = NewPlatform(f); p.Init(null); f.CompleteInit();
+            string err = null;
+            p.RequestMidgame(null, e => err = e, null);
+            f.AdError("adblock");
+            Assert.AreEqual("adblock", err);
+            Assert.IsTrue(p.AdblockDetected);
+        }
+
+        [Test]
+        public void StoreBeforeInit_DoesNotThrow_AndFlushesOnInit()
+        {
+            var f = new Fake(); var p = NewPlatform(f);
+            var s = p.Store;
+            Assert.AreEqual("fb", s.GetString("a", "fb"));
+            Assert.IsFalse(s.HasKey("a"));
+            Assert.DoesNotThrow(() => s.SetString("a", "1"));
+            Assert.IsTrue(s.HasKey("a"));
+            Assert.AreEqual("1", s.GetString("a", "fb"), "read-your-writes before init");
+            s.SetString("b", "2"); s.DeleteKey("b");
+            Assert.IsFalse(s.HasKey("b"));
+            p.Init(null); f.CompleteInit();
+            Assert.AreEqual("1", f.Data["a"]);
+            Assert.IsFalse(f.Data.ContainsKey("b"));
+            s.SetString("c", "3");
+            Assert.AreEqual("3", f.Data["c"], "direct after init");
+        }
+
+        [Test]
+        public void GameplayStartBeforeInit_ReplayedOnInit()
+        {
+            var f = new Fake(); var p = NewPlatform(f);
+            p.GameplayStart();
+            Assert.AreEqual(0, f.Starts);
+            p.Init(null); f.CompleteInit();
+            Assert.AreEqual(1, f.Starts);
+        }
+
+        [Test]
+        public void GameplayStartThenStopBeforeInit_ReplaysNothing()
+        {
+            var f = new Fake(); var p = NewPlatform(f);
+            p.GameplayStart(); p.GameplayStop();
+            p.Init(null); f.CompleteInit();
+            Assert.AreEqual(0, f.Starts);
+            Assert.AreEqual(0, f.Stops);
+        }
+    }
+}
