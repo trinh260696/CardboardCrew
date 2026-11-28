@@ -74,6 +74,11 @@ namespace CardboardCrew.Game
             float life = Mathf.Max(MinLifetimeAfterFire, Play(Definition.FireAnim, false));
             _destroyAt = Time.time + life;
             Fired?.Invoke();
+            if (Definition.Kind == CardboardCrew.Core.BoosterKind.TrapClamp)
+            {
+                AudioService.Play(AudioEvent.TrapClampClose);
+                AudioService.Play(AudioEvent.TrapClampHit);
+            }
 
             switch (Definition.Trigger)
             {

@@ -47,6 +47,7 @@ namespace CardboardCrew.Game
         void Explode()
         {
             Armed = false;
+            AudioService.Play(AudioEvent.BombExplode);
             float life = Mathf.Max(MinLifetimeAfterBlast, Play(ExplodeAnim, false));
             _destroyAt = Time.time + life;
             foreach (var sight in ActorRegistry.Monsters)

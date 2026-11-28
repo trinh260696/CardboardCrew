@@ -1,0 +1,105 @@
+using System.Collections.Generic;
+using CardboardCrew.Core;
+using UnityEngine;
+
+namespace CardboardCrew.Game
+{
+    /// <summary>
+    /// Shared 2D sound playback: a pool of 8 sources, random pick among an event's clips, per-actor voice rate limit.
+    /// Missing clips are silent. Mute lives in <see cref="SaveService.Progress"/> and mirrors to AudioListener.pause.
+    /// </summary>
+    public static class AudioService
+    {
+        public const int PoolSize = 8;
+        public const float VoiceCooldownSeconds = 2.5f;
+
+        public struct PlayRecord
+        {
+            public AudioEvent? Event; // null for character voices
+            public string Voice;      // character folder for voices
+        }
+
+        public static AudioCatalog Catalog;
+
+        /// <summary>Test hook: when on, every accepted play request is appended to <see cref="Recorded"/> (even with no clip).</summary>
+        public static bool RecordPlays;
+        public static readonly List<PlayRecord> Recorded = new List<PlayRecord>();
+
+        static readonly VoiceLimiter Limiter = new VoiceLimiter(VoiceCooldownSeconds);
+        static AudioSource[] _pool;
+        static int _next;
+
+        public static void Play(AudioEvent e, Vector3? at = null)
+        {
+            if (RecordPlays) Recorded.Add(new PlayRecord { Event = e });
+            if (Catalog == null) return;
+            Emit(Catalog.ClipsFor(e));
+        }
+
+        public static void Voice(string characterFolder, int actorId)
+        {
+            if (string.IsNullOrEmpty(characterFolder)) return;
+            if (!Limiter.TryUse(actorId, Time.unscaledTime)) return;
+            if (RecordPlays) Recorded.Add(new PlayRecord { Voice = characterFolder });
+            if (Catalog == null) return;
+            Emit(Catalog.VoicesFor(characterFolder));
+        }
+
+        /// <summary>Applies and saves the player's mute choice. AdService restores it from its own cached copy after an ad.</summary>
+        public static void SetMuted(bool muted)
+        {
+            SaveService.Progress.Muted = muted;
+            SaveService.SaveProgress();
+            if (!AdService.Busy) AudioListener.pause = muted; // during an ad AdService owns the listener
+        }
+
+        static void Emit(AudioClip[] clips)
+        {
+            if (clips == null || clips.Length == 0 || !Application.isPlaying) return;
+            var clip = clips[clips.Length == 1 ? 0 : Random.Range(0, clips.Length)];
+            if (clip == null) return;
+            var source = NextSource();
+            source.clip = clip;
+            source.Play();
+        }
+
+        static AudioSource NextSource()
+        {
+            if (_pool == null || _pool[0] == null)
+            {
+                var go = new GameObject("AudioService");
+                Object.DontDestroyOnLoad(go);
+                _pool = new AudioSource[PoolSize];
+                for (int i = 0; i < PoolSize; i++)
+                {
+                    var s = go.AddComponent<AudioSource>();
+                    s.playOnAwake = false;
+                    s.spatialBlend = 0f;
+                    _pool[i] = s;
+                }
+            }
+            for (int i = 0; i < PoolSize; i++)
+            {
+                var s = _pool[(_next + i) % PoolSize];
+                if (!s.isPlaying) { _next = (_next + i + 1) % PoolSize; return s; }
+            }
+            var steal = _pool[_next];
+            _next = (_next + 1) % PoolSize;
+            return steal;
+        }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetOnLoad() => ResetForTests();
+
+        public static void ResetForTests()
+        {
+            Catalog = null;
+            RecordPlays = false;
+            Recorded.Clear();
+            Limiter.Clear();
+            if (_pool != null && _pool[0] != null) Object.Destroy(_pool[0].gameObject);
+            _pool = null;
+            _next = 0;
+        }
+    }
+}

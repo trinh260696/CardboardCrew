@@ -100,6 +100,7 @@ namespace CardboardCrew.EditorTools
                 l.TargetItems = 12;
                 l.NpcSkill = mid;
             });
+            new GameObject("Audio").AddComponent<AudioInstaller>().Catalog = AssetDatabase.LoadAssetAtPath<AudioCatalog>(AudioCatalogBuilder.CatalogPath);
             var match = new GameObject("Match").AddComponent<MatchController>();
             match.Level = level;
 
@@ -271,6 +272,7 @@ namespace CardboardCrew.EditorTools
             }
             ScaleToHeight(skeleton, height);
             skeleton.gameObject.AddComponent<Billboard>();
+            root.AddComponent<CharacterVoice>().Folder = folder;
             var animator = skeleton.gameObject.AddComponent<CharacterAnimator>();
             animator.Profile = AssetDatabase.LoadAssetAtPath<AnimationProfile>($"{DataAssetGenerator.DataRoot}/Animation/Anim_{folder}.asset");
 

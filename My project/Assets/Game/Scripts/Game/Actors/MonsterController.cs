@@ -65,7 +65,9 @@ namespace CardboardCrew.Game
         public void Stun(float seconds)
         {
             if (Brain == null) return;
+            bool wasStunned = IsStunned;
             Brain.Stun(seconds);
+            if (!wasStunned && IsStunned) AudioService.Play(AudioEvent.MonsterStunned);
             if (_agent != null && _agent.isOnNavMesh)
             {
                 _agent.isStopped = true;
@@ -101,6 +103,16 @@ namespace CardboardCrew.Game
         public bool IsChasing(Hideable target) =>
             target != null && Brain != null && Brain.State == MonsterState.Chase && Brain.TargetId == target.Id;
 
+        MonsterState _lastState = MonsterState.Patrol;
+
+        /// <summary>Calls out once when the monster goes from not chasing to chasing.</summary>
+        void NoteState()
+        {
+            var now = Brain.State;
+            if (now == MonsterState.Chase && _lastState != MonsterState.Chase) CharacterVoice.Say(this, GetInstanceID());
+            _lastState = now;
+        }
+
         void Update()
         {
             if (Brain == null) return;
@@ -121,6 +133,7 @@ namespace CardboardCrew.Game
             if (_eatingFood != null && Brain.IsEating && FoodGone(_eatingFood)) Brain.EndEat();
             TryLure();
             Brain.Tick(Time.deltaTime, TargetSelector.Choose(_seen));
+            NoteState();
             // A finished meal never lures this monster again; one interrupted by a stun does not count, so the food still lures it afterwards.
             if (_eatingFood != null && !Brain.IsEating)
             {
@@ -146,6 +159,7 @@ namespace CardboardCrew.Game
                 Brain.BeginAttack(contact.Id);
             }
 
+            NoteState();
             Act();
         }
 

@@ -45,10 +45,7 @@ namespace CardboardCrew.Game
 
         void ToggleSound()
         {
-            var p = SaveService.Progress;
-            p.Muted = !p.Muted;
-            SaveService.SaveProgress();
-            AudioListener.pause = p.Muted;
+            AudioService.SetMuted(!SaveService.Progress.Muted);
             RefreshSound();
         }
 

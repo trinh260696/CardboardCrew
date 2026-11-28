@@ -1,0 +1,71 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b984de4b4f7bf7f43845171f6e0449e9, type: 3}
+  m_Name: AudioCatalog
+  m_EditorClassIdentifier: CardboardCrew.Game::CardboardCrew.Game.AudioCatalog
+  Events:
+  - Event: 3
+    Clips:
+    - {fileID: 8300000, guid: 7fc5f6e484acc2c45afdeb40d8a9d8c9, type: 3}
+  - Event: 4
+    Clips:
+    - {fileID: 8300000, guid: 383d74287aa2e6a4fa7ce7fa9281d944, type: 3}
+  - Event: 5
+    Clips:
+    - {fileID: 8300000, guid: 2d828fac8f808f243b61050592d69983, type: 3}
+  - Event: 6
+    Clips:
+    - {fileID: 8300000, guid: f5572272dd32c2e43a32618fb6523b4d, type: 3}
+  - Event: 7
+    Clips:
+    - {fileID: 8300000, guid: 0c5b34eb0cee4e44e875bb360a4f47ab, type: 3}
+  - Event: 8
+    Clips:
+    - {fileID: 8300000, guid: a5f857b5e5cc9d741aaf523acfce73b8, type: 3}
+  Voices:
+  - Folder: char_1
+    Clips:
+    - {fileID: 8300000, guid: b724746056055ef479e1504a60fab2cd, type: 3}
+  - Folder: Char_2
+    Clips:
+    - {fileID: 8300000, guid: e51b9d2d19b651d4194d3e8f8127141b, type: 3}
+    - {fileID: 8300000, guid: 9c986343d89a1f740b2556f855f968b4, type: 3}
+  - Folder: Char_3
+    Clips:
+    - {fileID: 8300000, guid: 27c0b9c3da2376642be3e7ac01d463ae, type: 3}
+  - Folder: Char_4
+    Clips:
+    - {fileID: 8300000, guid: de72d8e6797722f4b9c2e5655a029c4e, type: 3}
+    - {fileID: 8300000, guid: d80e93c02a0bd68479076c79ab9e07f8, type: 3}
+    - {fileID: 8300000, guid: 5f0a7ebe45c31384ba33b0fac742844c, type: 3}
+    - {fileID: 8300000, guid: 93535869312c1364da09ad17b983a9a4, type: 3}
+  - Folder: Char_5
+    Clips:
+    - {fileID: 8300000, guid: 1a90ce73d0d4f7347bd204faa97844c3, type: 3}
+    - {fileID: 8300000, guid: dec663cfeae417644996c4b5ec146caf, type: 3}
+    - {fileID: 8300000, guid: aba347d977c03c14f9c66a4ab0040cae, type: 3}
+    - {fileID: 8300000, guid: 5ade618472ef9494ba398e7caae7b9f9, type: 3}
+  - Folder: Enemy_2
+    Clips:
+    - {fileID: 8300000, guid: 0813e578a52c4af44bbbadf518fe85f3, type: 3}
+  - Folder: Enemy_4
+    Clips:
+    - {fileID: 8300000, guid: 0813e578a52c4af44bbbadf518fe85f3, type: 3}
+  - Folder: Enemy_3
+    Clips:
+    - {fileID: 8300000, guid: dc553f5774b563a4fa6435f5d0dc5733, type: 3}
+  - Folder: Enemy_5
+    Clips:
+    - {fileID: 8300000, guid: dc553f5774b563a4fa6435f5d0dc5733, type: 3}
+  - Folder: Mad_King
+    Clips:
+    - {fileID: 8300000, guid: 74a13b67a23d58040ada87ff0c939f21, type: 3}

@@ -34,6 +34,8 @@ namespace CardboardCrew.Game
             Taken = true;
             ActorRegistry.Items.Remove(this);
             if (MatchController.Instance != null) MatchController.Instance.OnPickup();
+            AudioService.Play(AudioEvent.ItemPickup);
+            CharacterVoice.Say(by, by.Id);
             Collected?.Invoke(this, by);
             gameObject.SetActive(false);
             return true;

@@ -10,6 +10,7 @@ GameObject:
   m_Component:
   - component: {fileID: 8931555129655451196}
   - component: {fileID: 7667095192224699518}
+  - component: {fileID: 2249344660085882374}
   - component: {fileID: 7974375552870842375}
   - component: {fileID: 5736640580854590379}
   m_Layer: 0
@@ -57,6 +58,19 @@ NavMeshAgent:
   m_BaseOffset: 0
   m_WalkableMask: 4294967295
   m_ObstacleAvoidanceType: 4
+--- !u!114 &2249344660085882374
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6423045010946460826}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b8d86b784488d294fbaae7f1b17b42bb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: CardboardCrew.Game::CardboardCrew.Game.CharacterVoice
+  Folder: Enemy_4
 --- !u!114 &7974375552870842375
 MonoBehaviour:
   m_ObjectHideFlags: 0

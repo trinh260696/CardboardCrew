@@ -105,7 +105,9 @@ namespace CardboardCrew.Game
                 HasFreeHidingSpot = _body.InHiding || _spot != null,
                 ReachedHidingSpot = _body.InHiding,
             };
+            var before = Brain.State;
             Brain.Tick(dt, situation);
+            if (before != NpcState.Flee && Brain.State == NpcState.Flee) CharacterVoice.Say(this, _body.Id);
             Apply();
         }
 
