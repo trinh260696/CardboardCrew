@@ -29,7 +29,11 @@ namespace CardboardCrew.Game
 
         void OnDestroy()
         {
-            if (Instance == this) Instance = null;
+            if (Instance == this)
+            {
+                Instance = null;
+                Platform.Gameplay.Stop();
+            }
         }
 
         public void Begin(LevelDefinition level)
@@ -38,6 +42,7 @@ namespace CardboardCrew.Game
             Rules = new MatchRules(level.TargetItems, level.TimeLimitSeconds);
             Rules.StateChanged += OnStateChanged;
             Time.timeScale = 1f;
+            Platform.Gameplay.Start();
             int items = ActorRegistry.Items.Count;
             if (items > 0 && items < level.TargetItems)
                 Debug.LogWarning($"[Match] Only {items} items in scene but target is {level.TargetItems}.");
@@ -51,6 +56,7 @@ namespace CardboardCrew.Game
 
         void OnStateChanged(MatchState state)
         {
+            Platform.Gameplay.Stop();
             if (state == MatchState.Lost && Rules.LoseReason == LoseReason.PlayerCaught)
                 StartCoroutine(FreezeAfter(CaughtFreezeDelaySeconds, state));
             else
