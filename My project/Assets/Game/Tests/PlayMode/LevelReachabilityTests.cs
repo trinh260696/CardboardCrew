@@ -31,9 +31,12 @@ namespace CardboardCrew.Tests.PlayMode
             public void Save(string data) => Data = data;
         }
 
+        string _prefsBefore;
+
         [SetUp]
         public void Setup()
         {
+            _prefsBefore = PlayerPrefs.GetString(SaveService.ProgressKey, ""); // other suites may have left a value; only changes made by this test count
             Time.timeScale = 1f;
             Platform.Installer = null;
             AdService.ResetForTests();
@@ -132,7 +135,7 @@ namespace CardboardCrew.Tests.PlayMode
                 end = Time.realtimeSinceStartup + 5f;
                 while (Time.realtimeSinceStartup < end) yield return null;
                 Assert.IsTrue(actors.Where((t, i) => t != null && Vector3.Distance(t.position, startPos[i]) > 1f).Any(), $"Level{n}: nothing moved in 5 s");
-                Assert.IsFalse(PlayerPrefs.HasKey(SaveService.ProgressKey), "test leaked into real PlayerPrefs");
+                Assert.AreEqual(_prefsBefore, PlayerPrefs.GetString(SaveService.ProgressKey, ""), "test leaked into real PlayerPrefs");
 
                 // An error log would already have failed the test; the match must be running or legitimately over.
                 var state = MatchController.Instance.Rules.State;
@@ -141,6 +144,40 @@ namespace CardboardCrew.Tests.PlayMode
                 yield return null;
                 ActorRegistry.ResetAll();
                 // A level that ended within the 5 s may have requested a midgame ad / paused time: clear it before the next level.
+                Time.timeScale = 1f;
+                AudioListener.pause = false;
+                AdService.ResetForTests();
+                UiBlocker.DestroyForTests();
+                SaveService.ResetForTests();
+            }
+        }
+
+        /// <summary>
+        /// The player stands still: the NPCs alone must not win within 10 s nor collect more than three quarters of the target
+        /// (half is geometrically impossible on 24 m maps with 4 NPCs at any sane speed). A monster may legitimately catch the idle player.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator EveryLevel_IdlePlayer_NpcsDoNotWinQuickly()
+        {
+            var catalog = UnityEditor.AssetDatabase.LoadAssetAtPath<LevelCatalog>("Assets/Game/Data/Levels/LevelCatalog.asset");
+            for (int n = 1; n <= 10; n++)
+            {
+                GameFlow.Catalog = catalog;
+                GameFlow.StartLevel(n - 1);
+                float end = Time.realtimeSinceStartup + 20f;
+                while (SceneManager.GetActiveScene().name != $"Level{n:00}" && Time.realtimeSinceStartup < end) yield return null;
+                yield return null;
+                var rules = MatchController.Instance.Rules;
+
+                end = Time.realtimeSinceStartup + 10f;
+                while (Time.realtimeSinceStartup < end && rules.State == MatchState.Playing) yield return null;
+
+                Assert.AreNotEqual(MatchState.Won, rules.State, $"Level{n}: NPCs alone won within 10 s");
+                Assert.LessOrEqual(rules.Collected, rules.TargetItems * 0.75f, $"Level{n}: NPCs alone collected {rules.Collected}/{rules.TargetItems} in 10 s");
+
+                foreach (var root in SceneManager.GetActiveScene().GetRootGameObjects()) Object.Destroy(root);
+                yield return null;
+                ActorRegistry.ResetAll();
                 Time.timeScale = 1f;
                 AudioListener.pause = false;
                 AdService.ResetForTests();

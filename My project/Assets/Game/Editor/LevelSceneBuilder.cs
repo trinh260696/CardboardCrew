@@ -103,6 +103,7 @@ namespace CardboardCrew.EditorTools
                 var npc = LevelSceneKit.Place(LevelSceneKit.NpcPrefab(n.Folder, sprites["box"], spriteMat, null), n.Spawn);
                 var controller = npc.GetComponent<NpcController>();
                 controller.Skill = skill;
+                controller.MoveSpeed = LevelBlueprintRules.NpcSpeed;
                 PrefabUtility.RecordPrefabInstancePropertyModifications(controller);
             }
             var routes = new GameObject("PatrolRoutes");

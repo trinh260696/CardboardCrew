@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using CardboardCrew.Core;
@@ -116,6 +117,32 @@ namespace CardboardCrew.Tests.EditMode
                     Assert.GreaterOrEqual(guarded * 3, b.Items.Count, $"Level {b.Number}: only {guarded}/{b.Items.Count} items near a patrol route");
                 }
             }
+        }
+
+        [Test]
+        public void Blueprints_IdleNpcsCannotCollectTargetQuickly()
+        {
+            foreach (var b in LevelBlueprints.All)
+                Assert.GreaterOrEqual(LevelBlueprintRules.IdleCollectionSeconds(b), LevelBlueprintRules.MinIdleCollectionSeconds,
+                    $"Level {b.Number}: NPCs alone would finish too fast");
+        }
+
+        [Test]
+        public void Rules_RejectItemsClusteredAtNpcSpawns()
+        {
+            var bad = new LevelBlueprint
+            {
+                Number = 97, Terrain = TerrainKind.Village, MapSize = 24, TimeLimitSeconds = 100, TargetItems = 2, NpcSkill = "Mid",
+                PlayerSpawn = new Vector3(0, 0, -10),
+                Items = new List<Vector3> { new Vector3(-3, 0, -8), new Vector3(3, 0, -8), new Vector3(0, 0, -5) },
+                Npcs = new List<NpcDef> { new NpcDef { Folder = "Char_2", Spawn = new Vector3(0, 0, -9) } },
+                Monsters = new List<MonsterDef>
+                {
+                    new MonsterDef { Folder = "Enemy_2", Tier = 0, Route = new[] { new Vector3(-5, 0, 9), new Vector3(5, 0, 9) } }
+                },
+            };
+            var errors = LevelBlueprintRules.Validate(bad).ToList();
+            Assert.IsTrue(errors.Any(e => e.Contains("idle NPCs")), string.Join(Environment.NewLine, errors));
         }
 
         [Test]

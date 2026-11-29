@@ -43,6 +43,10 @@ namespace CardboardCrew.Core
         public const int ExtraItems = 2;
         public const float EdgeMargin = 1f;
         public const float MinSeparation = 1f;
+        /// <summary>Walking speed of every level NPC (player is 3.5 m/s); slow enough that helpers cannot hoover the map instantly.</summary>
+        public const float NpcSpeed = 1.0f;
+        /// <summary>The NPCs alone must need at least this long to collect the target (see <see cref="IdleCollectionSeconds"/>).</summary>
+        public const float MinIdleCollectionSeconds = 15f;
 
         static readonly Dictionary<int, string[]> Tiers = new Dictionary<int, string[]>
         {
@@ -109,6 +113,13 @@ namespace CardboardCrew.Core
                     }
             }
 
+            if (items.Count >= b.TargetItems && b.TargetItems >= 1 && npcs.Count > 0)
+            {
+                float idle = IdleCollectionSeconds(b);
+                if (idle < MinIdleCollectionSeconds)
+                    yield return $"{L}: idle NPCs would collect the target in {idle:F1} s (minimum {MinIdleCollectionSeconds} s): items are too close to the NPC spawns";
+            }
+
             // Items and hiding spots must not overlap each other.
             var placed = new List<(string, Vector3)>();
             for (int i = 0; i < items.Count; i++) placed.Add(($"item #{i}", items[i]));
@@ -130,6 +141,34 @@ namespace CardboardCrew.Core
                 if (m.Route != null)
                     for (int i = 0; i < m.Route.Length; i++) yield return ($"monster '{m.Folder}' route point #{i}", m.Route[i]);
             foreach (var p in pickups) yield return ($"pickup {p.Kind}", p.Position);
+        }
+
+        /// <summary>
+        /// Optimistic model of the NPCs collecting alone: each NPC repeatedly walks (straight line, no walls, no monsters) to the
+        /// nearest remaining item at <see cref="NpcSpeed"/>. Returns the time at which the target count is reached.
+        /// </summary>
+        public static float IdleCollectionSeconds(LevelBlueprint b)
+        {
+            var remaining = new List<Vector3>(b.Items);
+            var pos = new List<Vector3>();
+            foreach (var n in b.Npcs) pos.Add(n.Spawn);
+            if (pos.Count == 0) return float.PositiveInfinity;
+            var clock = new float[pos.Count];
+            float last = 0f;
+            for (int collected = 0; collected < b.TargetItems; collected++)
+            {
+                if (remaining.Count == 0) return float.PositiveInfinity;
+                int who = 0;
+                for (int i = 1; i < clock.Length; i++) if (clock[i] < clock[who]) who = i;
+                int pick = 0;
+                for (int j = 1; j < remaining.Count; j++)
+                    if (FlatDistance(pos[who], remaining[j]) < FlatDistance(pos[who], remaining[pick])) pick = j;
+                clock[who] += FlatDistance(pos[who], remaining[pick]) / NpcSpeed;
+                pos[who] = remaining[pick];
+                remaining.RemoveAt(pick);
+                last = Mathf.Max(last, clock[who]);
+            }
+            return last;
         }
 
         /// <summary>True when the XZ projection of <paramref name="p"/> lies inside the XZ rectangle (edges included).</summary>

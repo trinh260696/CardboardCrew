@@ -37,8 +37,8 @@ namespace CardboardCrew.EditorTools
             },
             Items = new List<Vector3>
             {
-                V(-10, -1), V(-6, 0), V(-3, 2), V(3, 2), V(6, 0), V(10, -1),
-                V(-3, -4), V(3, -4), V(-10, -9), V(10, -9), V(0, 2.5f),
+                V(-10, -1), V(-6, 0), V(-3, 2), V(7, -8), V(-7, 1), V(10, -1),
+                V(3, -10), V(3, -4), V(-10, -9), V(10, -9), V(0, 2.5f),
             },
             Spots = new List<SpotDef>
             {
@@ -67,8 +67,8 @@ namespace CardboardCrew.EditorTools
             },
             Items = new List<Vector3>
             {
-                V(-10, 2), V(-4.5f, 1.5f), V(4.5f, 1.5f), V(10, 2), V(0, 1), V(-10, -6),
-                V(10, -6), V(-5, -5), V(5, -5), V(0, -4), V(-7, -8), V(7, -8),
+                V(11, -1), V(-4.5f, 1.5f), V(4.5f, 1.5f), V(10, 2), V(0, 1), V(-10, -6),
+                V(10, -6), V(-5, -5), V(-9, -5), V(11, -11), V(-7, -8), V(11, -9),
             },
             Spots = new List<SpotDef>
             {
@@ -98,8 +98,8 @@ namespace CardboardCrew.EditorTools
             },
             Items = new List<Vector3>
             {
-                V(-12, 0), V(12, 0), V(-4, -1), V(4, -1), V(0, -3), V(-8, -1),
-                V(8, -1), V(-12, -8), V(12, -8), V(-4, -8), V(4, -8), V(-8, -10),
+                V(-12, 0), V(-11, 1), V(-4, -1), V(-6, 0), V(5, -4), V(-8, -1),
+                V(9, -12), V(-12, -8), V(12, -8), V(9, 3), V(4, -8), V(7, -7),
                 V(8, -10),
             },
             Spots = new List<SpotDef>
@@ -133,7 +133,7 @@ namespace CardboardCrew.EditorTools
             Items = new List<Vector3>
             {
                 V(-12, 10), V(12, 11), V(-3, 12), V(4, 12), V(-12, -1), V(12, -3),
-                V(-1, 3), V(-8, -1), V(2, -3), V(-12, -11), V(12, -12), V(-5, -10),
+                V(3, -8), V(-8, -1), V(2, -3), V(-12, -11), V(12, -12), V(-5, -10),
                 V(5, -10), V(9, -4),
             },
             Spots = new List<SpotDef>
