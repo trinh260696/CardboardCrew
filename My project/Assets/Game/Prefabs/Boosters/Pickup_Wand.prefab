@@ -81,12 +81,12 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_MaskInteraction: 0
-  m_Sprite: {fileID: -3024830911097415646, guid: 2eef3a8ba33b5da46bf29d916c66d0c2, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 2eef3a8ba33b5da46bf29d916c66d0c2, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
-  m_Size: {x: 1.18, y: 1.18}
+  m_Size: {x: 1.28, y: 1.28}
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
@@ -138,8 +138,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: CardboardCrew.Game::CardboardCrew.Game.BoosterPickup
   Kind: 10
-  RingSprite: {fileID: -3024830911097415646, guid: 2eef3a8ba33b5da46bf29d916c66d0c2, type: 3}
-  IconSprite: {fileID: 981064537960949135, guid: fb37fd0b6f04c1640b56f866f874eefb, type: 3}
+  RingSprite: {fileID: 21300000, guid: 2eef3a8ba33b5da46bf29d916c66d0c2, type: 3}
+  IconSprite: {fileID: 21300000, guid: fb37fd0b6f04c1640b56f866f874eefb, type: 3}
 --- !u!1 &8573349430407808165
 GameObject:
   m_ObjectHideFlags: 0
@@ -222,12 +222,12 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 981064537960949135, guid: fb37fd0b6f04c1640b56f866f874eefb, type: 3}
+  m_Sprite: {fileID: 21300000, guid: fb37fd0b6f04c1640b56f866f874eefb, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
-  m_Size: {x: 0.99, y: 1.04}
+  m_Size: {x: 1.28, y: 1.28}
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1

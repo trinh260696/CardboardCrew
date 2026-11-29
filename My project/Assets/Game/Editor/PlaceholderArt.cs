@@ -14,6 +14,8 @@ namespace CardboardCrew.EditorTools
     {
         public const string Folder = "Assets/Game/Art/Placeholder";
         const int Size = 128;
+        // 100 is the PPU the placeholders effectively had so far (Unity default import), so on-screen sizes stay unchanged.
+        public const float PixelsPerUnit = 100f;
 
         static readonly Dictionary<string, Action<Color32[]>> Painters = new Dictionary<string, Action<Color32[]>>
         {
@@ -74,10 +76,14 @@ namespace CardboardCrew.EditorTools
                     AssetDatabase.ImportAsset(path);
                 }
                 var importer = (TextureImporter)AssetImporter.GetAtPath(path);
-                if (importer.textureType != TextureImporterType.Sprite)
+                // Settings only (pixels of existing files are never touched): one sprite per PNG, even when the art is disconnected.
+                if (importer.textureType != TextureImporterType.Sprite
+                    || importer.spriteImportMode != SpriteImportMode.Single
+                    || !Mathf.Approximately(importer.spritePixelsPerUnit, PixelsPerUnit))
                 {
                     importer.textureType = TextureImporterType.Sprite;
-                    importer.spritePixelsPerUnit = Size;
+                    importer.spriteImportMode = SpriteImportMode.Single;
+                    importer.spritePixelsPerUnit = PixelsPerUnit;
                     importer.alphaIsTransparency = true;
                     importer.mipmapEnabled = false;
                     importer.SaveAndReimport();

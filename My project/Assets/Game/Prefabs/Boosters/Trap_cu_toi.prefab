@@ -187,5 +187,5 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: CardboardCrew.Game::CardboardCrew.Game.Trap
   Definition: {fileID: 11400000, guid: 83a666a51346e144988450e268e73b25, type: 2}
-  ArrowSprite: {fileID: 1938979667433860779, guid: e385045e6e0fc774ba733f1390cae94f, type: 3}
-  SmokeSprite: {fileID: -9087577266532155448, guid: 66d3d2dd222d4f24f9c2f688f206cccf, type: 3}
+  ArrowSprite: {fileID: 21300000, guid: e385045e6e0fc774ba733f1390cae94f, type: 3}
+  SmokeSprite: {fileID: 21300000, guid: 66d3d2dd222d4f24f9c2f688f206cccf, type: 3}

@@ -46,8 +46,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: CardboardCrew.Game::CardboardCrew.Game.Trap
   Definition: {fileID: 11400000, guid: f801cc66cdca61a43b22a9b776c40e7a, type: 2}
-  ArrowSprite: {fileID: 1938979667433860779, guid: e385045e6e0fc774ba733f1390cae94f, type: 3}
-  SmokeSprite: {fileID: -9087577266532155448, guid: 66d3d2dd222d4f24f9c2f688f206cccf, type: 3}
+  ArrowSprite: {fileID: 21300000, guid: e385045e6e0fc774ba733f1390cae94f, type: 3}
+  SmokeSprite: {fileID: 21300000, guid: 66d3d2dd222d4f24f9c2f688f206cccf, type: 3}
 --- !u!1 &9113498361190795270
 GameObject:
   m_ObjectHideFlags: 0

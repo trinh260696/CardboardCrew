@@ -43,5 +43,19 @@ namespace CardboardCrew.Tests.EditMode
                 foreach (var s in Sprites(TerrainThemes.For(k)))
                     Assert.IsNotNull(AssetDatabase.LoadAssetAtPath<Sprite>($"{PlaceholderArt.Folder}/{s}.png"), s);
         }
+
+        [Test]
+        public void PlaceholderSprites_ImportAsSingleSpriteWithIntendedPpu()
+        {
+            PlaceholderArt.EnsureAll();
+            foreach (var name in PlaceholderArt.Names)
+            {
+                var path = $"{PlaceholderArt.Folder}/{name}.png";
+                var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+                Assert.AreEqual(SpriteImportMode.Single, importer.spriteImportMode, name);
+                Assert.AreEqual(PlaceholderArt.PixelsPerUnit, importer.spritePixelsPerUnit, name);
+                Assert.AreEqual(1, AssetDatabase.LoadAllAssetsAtPath(path).OfType<Sprite>().Count(), name);
+            }
+        }
     }
 }
