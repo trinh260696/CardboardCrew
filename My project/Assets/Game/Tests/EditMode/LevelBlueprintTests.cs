@@ -145,6 +145,85 @@ namespace CardboardCrew.Tests.EditMode
             Assert.IsTrue(errors.Any(e => e.Contains("idle NPCs")), string.Join(Environment.NewLine, errors));
         }
 
+        static float DistanceToRect(Rect r, Vector3 p)
+        {
+            float dx = Mathf.Max(r.xMin - p.x, 0f, p.x - r.xMax);
+            float dz = Mathf.Max(r.yMin - p.z, 0f, p.z - r.yMax);
+            return Mathf.Sqrt(dx * dx + dz * dz);
+        }
+
+        [Test]
+        public void Blueprints_GameplayPointsClearOfWalls()
+        {
+            var bad = new List<string>();
+            foreach (var b in LevelBlueprints.All)
+            {
+                var points = b.Items.Select((p, i) => ($"item #{i}", p))
+                    .Concat(b.Spots.Select((s, i) => ($"spot #{i}", s.Position)))
+                    .Concat(b.Pickups.Select(p => ($"pickup {p.Kind}", p.Position)));
+                foreach (var (label, p) in points)
+                    foreach (var w in b.Walls)
+                        if (DistanceToRect(w, p) < LevelBlueprintRules.MinWallClearance)
+                            bad.Add($"Level {b.Number}: {label} {p} is {DistanceToRect(w, p):F2} m from wall {w}");
+            }
+            CollectionAssert.IsEmpty(bad, string.Join(Environment.NewLine, bad));
+        }
+
+        static LevelBlueprint SmallValid(int number) => new LevelBlueprint
+        {
+            Number = number, Terrain = TerrainKind.Village, MapSize = 60, TimeLimitSeconds = 100, TargetItems = 1, NpcSkill = "Mid",
+            PlayerSpawn = new Vector3(0, 0, -26),
+            Items = new List<Vector3> { new Vector3(-20, 0, 25), new Vector3(20, 0, 25), new Vector3(0, 0, 25) },
+            Npcs = new List<NpcDef> { new NpcDef { Folder = "Char_2", Spawn = new Vector3(0, 0, -25) } },
+            Monsters = new List<MonsterDef>
+            {
+                new MonsterDef { Folder = "Enemy_2", Tier = 0, Route = new[] { new Vector3(-5, 0, 0), new Vector3(5, 0, 0) } }
+            },
+        };
+
+        [Test]
+        public void Rules_SmallValidBlueprintPasses()
+        {
+            CollectionAssert.IsEmpty(LevelBlueprintRules.Validate(SmallValid(90)).ToList());
+        }
+
+        [Test]
+        public void Rules_RejectItemUnreachableFromSpawn()
+        {
+            var bad = SmallValid(96);
+            // A closed pen around (20, 25): the item inside cannot be reached.
+            bad.Walls = new List<Rect>
+            {
+                new Rect(18, 23, 4, 0.4f), new Rect(18, 26.6f, 4, 0.4f), new Rect(18, 23, 0.4f, 4), new Rect(21.6f, 23, 0.4f, 4),
+            };
+            var errors = LevelBlueprintRules.Validate(bad).ToList();
+            Assert.IsTrue(errors.Any(e => e.Contains("item #1") && e.Contains("unreachable")), string.Join(Environment.NewLine, errors));
+        }
+
+        [Test]
+        public void Rules_RejectEmptyItemList()
+        {
+            var bad = SmallValid(95);
+            bad.Items = new List<Vector3>();
+            var errors = LevelBlueprintRules.Validate(bad).ToList();
+            Assert.IsTrue(errors.Any(e => e.Contains("no items")), string.Join(Environment.NewLine, errors));
+        }
+
+        [Test]
+        public void Rules_RejectGameplayPointsNearWalls()
+        {
+            var bad = SmallValid(94);
+            bad.Walls = new List<Rect> { new Rect(-20, 4, 30, 0.4f) };
+            bad.Items.Add(new Vector3(0, 0, 4.7f));                                                      // item #3, 0.3 m north of the fence
+            bad.Spots = new List<SpotDef> { new SpotDef { Kind = HidingKind.Bush, Position = new Vector3(5, 0, 3.8f) } }; // 0.2 m south
+            bad.Pickups = new List<PickupDef> { new PickupDef { Kind = BoosterKind.Food, Position = new Vector3(-5, 0, 4.8f) } }; // 0.4 m
+            var errors = LevelBlueprintRules.Validate(bad).ToList();
+            string all = string.Join(Environment.NewLine, errors);
+            Assert.IsTrue(errors.Any(e => e.Contains("item #3") && e.Contains("0.5 m of wall")), all);
+            Assert.IsTrue(errors.Any(e => e.Contains("spot #0") && e.Contains("0.5 m of wall")), all);
+            Assert.IsTrue(errors.Any(e => e.Contains("pickup Food") && e.Contains("0.5 m of wall")), all);
+        }
+
         [Test]
         public void Rules_DistanceToRoute_UsesSegmentsIncludingLoopClosure()
         {

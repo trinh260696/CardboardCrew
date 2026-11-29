@@ -24,8 +24,10 @@ namespace CardboardCrew.EditorTools
         static MonsterDef M(string folder, int tier, params Vector3[] route) => new MonsterDef { Folder = folder, Tier = tier, Route = route };
         static PickupDef P(BoosterKind kind, float x, float z) => new PickupDef { Kind = kind, Position = V(x, z) };
 
-        // Village 24 m: four corner houses, a fence across the square and a short fence north. Two tier-0 patrols loop in the
-        // north strip; every item sits in the open south/middle, >= 4 m from any route point.
+        // Village 24 m: four corner houses, a fence across the square and a short fence north, plus two long fences that turn
+        // the village into an S-shaped walk (east gap, then west gap). Two tier-0 patrols loop in the north strip. Only the two
+        // far south corners hold items near the spawn; the rest sit in the fenced middle lane and just north of the second
+        // fence (behind the longest detour), every one >= 4 m from any route point, so idle NPCs gather slowly.
         static LevelBlueprint Level1() => new LevelBlueprint
         {
             Number = 1, Terrain = TerrainKind.Village, MapSize = 24, TimeLimitSeconds = 150, TargetItems = 8, NpcSkill = "High",
@@ -38,8 +40,8 @@ namespace CardboardCrew.EditorTools
             },
             Items = new List<Vector3>
             {
-                V(-7, 1), V(-10, 2), V(-11, 3), V(-11, -11), V(-11, 1), V(10, -1),
-                V(3, -10), V(3, -4), V(-10, -5), V(11, -11), V(0, 2.5f),
+                V(-11, -11), V(11, -11), V(4, 1), V(-4, 1), V(-8, 0.5f), V(-11, 0),
+                V(-3.5f, 3), V(0, 3.2f), V(3.5f, 3), V(-11, 3), V(11, 3),
             },
             Spots = new List<SpotDef>
             {

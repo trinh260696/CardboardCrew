@@ -47,6 +47,8 @@ namespace CardboardCrew.Core
         public const float NpcSpeed = 2.0f;
         /// <summary>The NPCs alone must need at least this long to collect the target (see <see cref="IdleCollectionSeconds"/>).</summary>
         public const float MinIdleCollectionSeconds = 15f;
+        /// <summary>Items, hiding spots and pickups must keep at least this XZ distance from every wall rectangle.</summary>
+        public const float MinWallClearance = 0.5f;
 
         static readonly Dictionary<int, string[]> Tiers = new Dictionary<int, string[]>
         {
@@ -79,6 +81,7 @@ namespace CardboardCrew.Core
             if (b.MapSize <= 2 * EdgeMargin) yield return $"{L}: map size {b.MapSize} is too small";
             if (b.TimeLimitSeconds <= 0) yield return $"{L}: time limit must be positive";
             if (b.TargetItems < 1) yield return $"{L}: target items must be at least 1";
+            if (items.Count == 0) yield return $"{L}: no items placed";
             if (items.Count < b.TargetItems + ExtraItems)
                 yield return $"{L}: only {items.Count} items placed, need at least {b.TargetItems + ExtraItems} (target + {ExtraItems})";
             if (System.Array.IndexOf(Skills, b.NpcSkill) < 0) yield return $"{L}: NPC skill '{b.NpcSkill}' is not Low/Mid/High";
@@ -113,10 +116,39 @@ namespace CardboardCrew.Core
                     }
             }
 
+            // Items, hiding spots and pickups keep clear of walls (not jammed against a fence or house).
+            foreach (var (label, p) in GameplayPoints(items, spots, pickups))
+                foreach (var w in walls)
+                {
+                    float d = DistanceToRect(w, p);
+                    if (d < MinWallClearance)
+                    {
+                        yield return $"{L}: {label} {p} is {d:F2} m from wall {w} (must not be within {MinWallClearance} m of wall)";
+                        break;
+                    }
+                }
+
+            // Every item must be walkable from the player spawn and from every NPC spawn in the path model.
+            if (items.Count > 0)
+            {
+                var grid = new PathGrid(b);
+                var starts = new List<(string, float[])> { ("the player spawn", grid.Distances(b.PlayerSpawn)) };
+                foreach (var n in npcs) starts.Add(($"NPC '{n.Folder}' spawn", grid.Distances(n.Spawn)));
+                for (int i = 0; i < items.Count; i++)
+                    foreach (var (from, field) in starts)
+                        if (grid.At(field, items[i]) >= PathGrid.Unreachable)
+                        {
+                            yield return $"{L}: item #{i} {items[i]} is unreachable from {from}";
+                            break;
+                        }
+            }
+
             if (items.Count >= b.TargetItems && b.TargetItems >= 1 && npcs.Count > 0)
             {
                 float idle = IdleCollectionSeconds(b);
-                if (idle < MinIdleCollectionSeconds)
+                if (float.IsPositiveInfinity(idle))
+                    yield return $"{L}: idle NPCs can never reach {b.TargetItems} items in the path model (unreachable items)";
+                else if (idle < MinIdleCollectionSeconds)
                     yield return $"{L}: idle NPCs would collect the target in {idle:F1} s (minimum {MinIdleCollectionSeconds} s): items are too close to the NPC spawns";
             }
 
@@ -143,6 +175,21 @@ namespace CardboardCrew.Core
             foreach (var p in pickups) yield return ($"pickup {p.Kind}", p.Position);
         }
 
+        static IEnumerable<(string, Vector3)> GameplayPoints(List<Vector3> items, List<SpotDef> spots, List<PickupDef> pickups)
+        {
+            for (int i = 0; i < items.Count; i++) yield return ($"item #{i}", items[i]);
+            for (int i = 0; i < spots.Count; i++) yield return ($"spot #{i} ({spots[i].Kind})", spots[i].Position);
+            foreach (var p in pickups) yield return ($"pickup {p.Kind}", p.Position);
+        }
+
+        /// <summary>XZ distance from a point to an axis-aligned XZ rectangle (0 inside).</summary>
+        public static float DistanceToRect(Rect r, Vector3 p)
+        {
+            float dx = Mathf.Max(r.xMin - p.x, 0f, p.x - r.xMax);
+            float dz = Mathf.Max(r.yMin - p.z, 0f, p.z - r.yMax);
+            return Mathf.Sqrt(dx * dx + dz * dz);
+        }
+
         const float GridCell = 0.5f;
         const float AgentRadius = 0.5f;
         const float PickupReach = 0.6f;
@@ -150,7 +197,8 @@ namespace CardboardCrew.Core
         /// <summary>
         /// Optimistic model of the NPCs collecting alone: each NPC repeatedly walks (shortest path around walls, no monsters, no
         /// fleeing) to the nearest remaining item at <see cref="NpcSpeed"/>, stopping <see cref="PickupReach"/> short.
-        /// Returns the time at which the target count is reached.
+        /// Returns the time at which the target count is reached, or +Infinity when it cannot be reached (no NPCs, too few
+        /// items, or items unreachable in the model); <see cref="Validate"/> reports those cases as errors.
         /// </summary>
         public static float IdleCollectionSeconds(LevelBlueprint b)
         {
