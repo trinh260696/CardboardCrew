@@ -76,7 +76,7 @@ namespace CardboardCrew.EditorTools
             var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             AddCameraAndEvents();
             var canvas = NewCanvas("Canvas", font);
-            SandboxSceneBuilder.Label(canvas.transform, "Loading", font, 64, new Vector2(0.5f, 0.5f), Vector2.zero, "Đang tải…");
+            LevelSceneKit.Label(canvas.transform, "Loading", font, 64, new Vector2(0.5f, 0.5f), Vector2.zero, "Đang tải…");
             new GameObject("Boot").AddComponent<BootController>().Catalog = catalog;
             EditorSceneManager.SaveScene(scene, BootPath);
         }
@@ -91,10 +91,10 @@ namespace CardboardCrew.EditorTools
             var menu = canvas.AddComponent<MenuController>();
             menu.Catalog = catalog;
 
-            SandboxSceneBuilder.Label(t, "Title", font, 110, new Vector2(0.5f, 1f), new Vector2(0, -150), "Cardboard Crew");
-            menu.PlayButton = SandboxSceneBuilder.ButtonWidget(t, "PlayButton", font, "Chơi", new Vector2(0.5f, 0.5f), new Vector2(0, 150), new Vector2(420, 130));
+            LevelSceneKit.Label(t, "Title", font, 110, new Vector2(0.5f, 1f), new Vector2(0, -150), "Cardboard Crew");
+            menu.PlayButton = LevelSceneKit.ButtonWidget(t, "PlayButton", font, "Chơi", new Vector2(0.5f, 0.5f), new Vector2(0, 150), new Vector2(420, 130));
 
-            var grid = SandboxSceneBuilder.Panel(t, "LevelGrid", new Color(0, 0, 0, 0.25f), new Vector2(0.5f, 0.5f), new Vector2(0, -120), new Vector2(900, 320));
+            var grid = LevelSceneKit.Panel(t, "LevelGrid", new Color(0, 0, 0, 0.25f), new Vector2(0.5f, 0.5f), new Vector2(0, -120), new Vector2(900, 320));
             var layout = grid.AddComponent<GridLayoutGroup>();
             layout.cellSize = new Vector2(150, 110);
             layout.spacing = new Vector2(20, 20);
@@ -102,11 +102,11 @@ namespace CardboardCrew.EditorTools
             layout.childAlignment = TextAnchor.UpperCenter;
             menu.LevelGrid = (RectTransform)grid.transform;
 
-            var template = SandboxSceneBuilder.ButtonWidget(grid.transform, "LevelButtonTemplate", font, "1", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(150, 110));
+            var template = LevelSceneKit.ButtonWidget(grid.transform, "LevelButtonTemplate", font, "1", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(150, 110));
             template.gameObject.SetActive(false);
             menu.LevelButtonTemplate = template;
 
-            menu.SoundButton = SandboxSceneBuilder.ButtonWidget(t, "SoundButton", font, "Âm thanh: Bật", new Vector2(0.5f, 0f), new Vector2(0, 110), new Vector2(480, 110));
+            menu.SoundButton = LevelSceneKit.ButtonWidget(t, "SoundButton", font, "Âm thanh: Bật", new Vector2(0.5f, 0f), new Vector2(0, 110), new Vector2(480, 110));
             menu.SoundLabel = menu.SoundButton.GetComponentInChildren<Text>();
             menu.SoundLabel.rectTransform.sizeDelta = new Vector2(460, 80);
 

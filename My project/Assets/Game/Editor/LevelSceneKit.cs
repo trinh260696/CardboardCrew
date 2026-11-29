@@ -1,0 +1,443 @@
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using CardboardCrew.Core;
+using CardboardCrew.Game;
+using Spine.Unity;
+using Unity.AI.Navigation;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.AI;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem.OnScreen;
+using UnityEngine.InputSystem.UI;
+using UnityEngine.UI;
+
+namespace CardboardCrew.EditorTools
+{
+    /// <summary>
+    /// Reusable scene-building blocks shared by every level builder (walls, hiding spots, items, Spine characters as
+    /// prefabs, HUD, camera, NavMesh bake, build-settings helper). Extracted unchanged from the sandbox builder.
+    /// </summary>
+    public static class LevelSceneKit
+    {
+        public const string PrefabDir = "Assets/Game/Prefabs";
+        public const string MaterialDir = "Assets/Game/Art/Materials";
+        public const int WallsLayer = MonsterController.DefaultWallsLayer;
+        public const float CameraPitch = 52f;
+
+        // ---- world pieces --------------------------------------------------------------------------------------
+
+        public static void Wall(GameObject parent, Material mat, Vector3 center, Vector3 size)
+        {
+            var w = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            w.name = "Wall";
+            w.layer = WallsLayer;
+            w.transform.SetParent(parent.transform);
+            w.transform.position = center;
+            w.transform.localScale = size;
+            w.GetComponent<Renderer>().sharedMaterial = mat;
+            w.isStatic = true;
+        }
+
+        public static void Spot(GameObject parent, string name, Sprite sprite, Material mat, Vector3 pos, float size)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent.transform);
+            go.transform.position = pos;
+            go.AddComponent<HidingSpot>();
+            Billboarded(go.transform, "Visual", sprite, mat, size);
+        }
+
+        public static void Item(GameObject parent, Sprite sprite, Material mat, Vector3 pos)
+        {
+            var go = new GameObject("Item");
+            go.transform.SetParent(parent.transform);
+            go.transform.position = pos;
+            go.AddComponent<Collectible>();
+            var v = Billboarded(go.transform, "Visual", sprite, mat, 0.6f);
+            v.transform.localPosition = new Vector3(0, 0.5f, 0);
+        }
+
+        public static GameObject Billboarded(Transform parent, string name, Sprite sprite, Material mat, float size)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = new Vector3(0, size * 0.5f, 0);
+            go.transform.rotation = Quaternion.Euler(CameraPitch, 0f, 0f);
+            go.transform.localScale = Vector3.one * size;
+            var sr = go.AddComponent<SpriteRenderer>();
+            sr.sprite = sprite;
+            if (mat != null) sr.sharedMaterial = mat;
+            go.AddComponent<Billboard>();
+            return go;
+        }
+
+        // ---- characters ----------------------------------------------------------------------------------------
+
+        public static GameObject PlayerPrefab(Dictionary<string, Sprite> sprites, Material mat, BoosterPrefabs boosterPrefabs)
+        {
+            var root = CharacterRoot("Player", "char_1", 1.6f, sprites["box"], mat, TargetKind.Player);
+            root.AddComponent<PlayerController>();
+            root.AddComponent<BoosterController>().Prefabs = boosterPrefabs;
+            root.AddComponent<SpeedBoost>().WindSprite = sprites["wind"];
+            root.AddComponent<ItemPointers>().ArrowSprite = sprites["arrow"];
+            root.AddComponent<TurtleRide>();
+            root.GetComponent<NavMeshAgent>().speed = PlayerController.BaseSpeed;
+            return SavePrefab(root, "Player");
+        }
+
+        public static GameObject NpcPrefab(string folder, Sprite box, Material mat, NpcSkillProfile skill)
+        {
+            var root = CharacterRoot("Npc_" + folder, folder, 1.5f, box, mat, TargetKind.Npc);
+            root.AddComponent<NpcController>().Skill = skill;
+            return SavePrefab(root, "Npc_" + folder);
+        }
+
+        public static void Monster(string folder, int tierLevel, GameObject routesParent, Sprite stars, Vector3[] waypoints)
+        {
+            var tier = AssetDatabase.LoadAssetAtPath<MonsterTierProfile>($"{DataAssetGenerator.DataRoot}/Tiers/Tier{tierLevel}.asset");
+            var root = CharacterRoot("Monster_" + folder, folder, 1.8f, null, null, null);
+            var mc = root.AddComponent<MonsterController>();
+            mc.Tier = tier;
+            root.GetComponent<NavMeshAgent>().speed = tier.Data.MoveSpeed;
+            root.AddComponent<StunVisual>().StarsSprite = stars;
+            var prefab = SavePrefab(root, "Monster_" + folder);
+
+            var route = new GameObject("Route_" + folder).AddComponent<PatrolRoute>();
+            route.transform.SetParent(routesParent.transform);
+            route.Points = waypoints.Select((p, i) =>
+            {
+                var t = new GameObject("P" + i).transform;
+                t.SetParent(route.transform);
+                t.position = p;
+                return t;
+            }).ToArray();
+
+            var instance = Place(prefab, waypoints[0]);
+            var controller = instance.GetComponent<MonsterController>();
+            controller.Route = route;
+            controller.Tier = tier;
+        }
+
+        public static GameObject CharacterRoot(string name, string folder, float height, Sprite box, Material mat, TargetKind? kind)
+        {
+            var root = new GameObject(name);
+            var agent = root.AddComponent<NavMeshAgent>();
+            agent.radius = 0.5f;
+            agent.height = height;
+            agent.angularSpeed = 0f;
+            agent.acceleration = 30f;
+
+            var data = FindSkeletonData(folder);
+            var skeleton = SkeletonAnimation.NewSkeletonAnimationGameObject(data);
+            skeleton.name = "Body";
+            skeleton.transform.SetParent(root.transform, false);
+            skeleton.transform.rotation = Quaternion.Euler(CameraPitch, 0f, 0f);
+            if (data.GetSkeletonData(true).FindAnimation("idle") != null)
+            {
+                skeleton.AnimationName = "idle";
+                skeleton.loop = true;
+            }
+            ScaleToHeight(skeleton, height);
+            skeleton.gameObject.AddComponent<Billboard>();
+            root.AddComponent<CharacterVoice>().Folder = folder;
+            var animator = skeleton.gameObject.AddComponent<CharacterAnimator>();
+            animator.Profile = AssetDatabase.LoadAssetAtPath<AnimationProfile>($"{DataAssetGenerator.DataRoot}/Animation/Anim_{folder}.asset");
+
+            if (kind.HasValue)
+            {
+                var body = root.AddComponent<Hideable>();
+                body.Kind = kind.Value;
+                body.BodyVisual = skeleton.gameObject;
+                var boxGo = Billboarded(root.transform, "Box", box, mat, 1.2f);
+                boxGo.SetActive(false);
+                body.BoxVisual = boxGo;
+            }
+            return root;
+        }
+
+        public static void ScaleToHeight(SkeletonAnimation skeleton, float height)
+        {
+            skeleton.transform.localScale = Vector3.one;
+            skeleton.Initialize(true);
+            skeleton.LateUpdate();
+            // Local mesh bounds are in skeleton space, so the camera-facing rotation does not affect the height.
+            var filter = skeleton.GetComponent<MeshFilter>();
+            var mesh = filter != null ? filter.sharedMesh : null;
+            float h = mesh != null ? mesh.bounds.size.y : 0f;
+            if (h > 0.001f) skeleton.transform.localScale = Vector3.one * (height / h);
+            else Debug.LogWarning($"[SandboxSceneBuilder] Could not measure {skeleton.name}; keeping scale 1.");
+        }
+
+        public static SkeletonDataAsset FindSkeletonData(string folder)
+        {
+            var guid = AssetDatabase.FindAssets("t:SkeletonDataAsset", new[] { "Assets/MyAsset/" + folder }).FirstOrDefault();
+            var data = guid == null ? null : AssetDatabase.LoadAssetAtPath<SkeletonDataAsset>(AssetDatabase.GUIDToAssetPath(guid));
+            if (data == null) throw new FileNotFoundException("No SkeletonDataAsset in Assets/MyAsset/" + folder);
+            return data;
+        }
+
+        public static GameObject SavePrefab(GameObject root, string name)
+        {
+            var path = $"{PrefabDir}/{name}.prefab";
+            var prefab = PrefabUtility.SaveAsPrefabAsset(root, path);
+            Object.DestroyImmediate(root);
+            return prefab;
+        }
+
+        public static GameObject Place(GameObject prefab, Vector3 position)
+        {
+            var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+            go.transform.position = position;
+            return go;
+        }
+
+        // ---- HUD ----------------------------------------------------------------------------------------------
+
+        public static void BuildHud()
+        {
+            var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            var canvasGo = new GameObject("HUD");
+            var canvas = canvasGo.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            var scaler = canvasGo.AddComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920, 1080);
+            scaler.matchWidthOrHeight = 0.5f;
+            canvasGo.AddComponent<GraphicRaycaster>();
+            var hud = canvasGo.AddComponent<Hud>();
+
+            hud.TimerText = Label(canvasGo.transform, "Timer", font, 64, new Vector2(0.5f, 1f), new Vector2(0, -60), "02:00");
+            hud.ItemsText = Label(canvasGo.transform, "Items", font, 40, new Vector2(0f, 1f), new Vector2(220, -50), "Vật phẩm 0/12");
+            hud.NpcText = Label(canvasGo.transform, "Npcs", font, 40, new Vector2(0f, 1f), new Vector2(220, -105), "NPC còn: 4");
+
+            hud.BoxButton = ButtonWidget(canvasGo.transform, "BoxButton", font, "Hộp giấy", new Vector2(1f, 0f), new Vector2(-170, 150), new Vector2(240, 120));
+            hud.HideButton = ButtonWidget(canvasGo.transform, "HideButton", font, "Nấp", new Vector2(1f, 0f), new Vector2(-170, 300), new Vector2(240, 110));
+
+            var stickBase = Panel(canvasGo.transform, "Joystick", new Color(1, 1, 1, 0.15f), new Vector2(0f, 0f), new Vector2(200, 200), new Vector2(260, 260));
+            var knob = Panel(stickBase.transform, "Knob", new Color(1, 1, 1, 0.55f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(110, 110));
+            var stick = knob.AddComponent<OnScreenStick>();
+            stick.controlPath = GameControls.StickPath;
+            stick.movementRange = 80f;
+            hud.Joystick = stickBase;
+
+            BuildBoosterBar(canvasGo.transform, font);
+            BuildPauseAndResult(canvasGo, font);
+        }
+
+        public static void BuildPauseAndResult(GameObject canvasGo, Font font)
+        {
+            var t = canvasGo.transform;
+            var pause = canvasGo.AddComponent<PauseMenu>();
+            pause.PauseButton = ButtonWidget(t, "PauseButton", font, "II", new Vector2(1f, 1f), new Vector2(-90, -80), new Vector2(110, 100));
+            // Full-screen so its Image swallows every click behind the pause dialog (booster bar, Box / Hide buttons).
+            var panel = Panel(t, "PausePanel", new Color(0, 0, 0, 0.7f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(700, 500));
+            var panelRt = (RectTransform)panel.transform;
+            panelRt.anchorMin = Vector2.zero;
+            panelRt.anchorMax = Vector2.one;
+            panelRt.offsetMin = panelRt.offsetMax = Vector2.zero;
+            Label(panel.transform, "Title", font, 80, new Vector2(0.5f, 0.5f), new Vector2(0, 150), "TẠM DỪNG");
+            pause.ResumeButton = ButtonWidget(panel.transform, "Resume", font, "Tiếp tục", new Vector2(0.5f, 0.5f), new Vector2(0, 10), new Vector2(360, 110));
+            pause.MenuButton = ButtonWidget(panel.transform, "Menu", font, "Về menu", new Vector2(0.5f, 0.5f), new Vector2(0, -130), new Vector2(360, 110));
+            pause.Panel = panel;
+            panel.SetActive(false);
+
+            var result = canvasGo.AddComponent<ResultPanel>();
+            var end = Panel(t, "ResultPanel", new Color(0, 0, 0, 0.7f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(800, 560));
+            result.Title = Label(end.transform, "Title", font, 90, new Vector2(0.5f, 0.5f), new Vector2(0, 180), "THẮNG!");
+            result.NextButton = ButtonWidget(end.transform, "Next", font, "Tiếp", new Vector2(0.5f, 0.5f), new Vector2(0, 40), new Vector2(360, 110));
+            result.RetryButton = ButtonWidget(end.transform, "Retry", font, "Chơi lại", new Vector2(0.5f, 0.5f), new Vector2(0, -90), new Vector2(360, 110));
+            result.MenuButton = ButtonWidget(end.transform, "Menu", font, "Menu", new Vector2(0.5f, 0.5f), new Vector2(0, -220), new Vector2(360, 110));
+            result.Panel = end;
+            end.SetActive(false);
+        }
+
+        public static void BuildBoosterBar(Transform parent, Font font)
+        {
+            var barGo = new GameObject("BoosterBar", typeof(RectTransform));
+            barGo.transform.SetParent(parent, false);
+            var rt = (RectTransform)barGo.transform;
+            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0f);
+            rt.pivot = new Vector2(0.5f, 0f);
+            rt.anchoredPosition = new Vector2(0, 20);
+            // Narrow enough to sit between the joystick (right edge x=330) and the Box/Hide buttons (left edge x=1630) at 1920x1080.
+            const float w = 130f, gap = 6f;
+            int count = BoosterCatalog.RewardedKinds.Count;
+            rt.sizeDelta = new Vector2((count + 1) * w + count * gap, 120);
+            var bar = barGo.AddComponent<BoosterBar>();
+            bar.Buttons = new Button[count];
+            bar.Captions = new Text[count];
+            for (int i = 0; i < count; i++)
+            {
+                var b = ButtonWidget(barGo.transform, "Booster_" + BoosterCatalog.RewardedKinds[i], font, BoosterBar.Labels[i], new Vector2(0f, 0.5f),
+                    new Vector2(w * 0.5f + i * (w + gap), 0), new Vector2(w, 110));
+                var label = b.GetComponentInChildren<Text>();
+                label.fontSize = 26;
+                label.rectTransform.sizeDelta = new Vector2(w, 100);
+                bar.Buttons[i] = b;
+                bar.Captions[i] = label;
+            }
+            var slot = ButtonWidget(barGo.transform, "PickupSlot", font, "", new Vector2(0f, 0.5f),
+                new Vector2(w * 0.5f + count * (w + gap), 0), new Vector2(w, 110));
+            var slotLabel = slot.GetComponentInChildren<Text>();
+            slotLabel.fontSize = 26;
+            slotLabel.rectTransform.sizeDelta = new Vector2(w, 100);
+            bar.SlotButton = slot;
+            bar.SlotCaption = slotLabel;
+            bar.SlotImage = slot.GetComponent<Image>();
+            bar.SlotImage.color = new Color(1f, 1f, 1f, 0.35f);
+        }
+
+        public static Text Label(Transform parent, string name, Font font, int size, Vector2 anchor, Vector2 pos, string text)
+        {
+            var go = new GameObject(name, typeof(RectTransform));
+            go.transform.SetParent(parent, false);
+            var rt = (RectTransform)go.transform;
+            rt.anchorMin = rt.anchorMax = anchor;
+            rt.anchoredPosition = pos;
+            rt.sizeDelta = new Vector2(500, size * 1.4f);
+            var t = go.AddComponent<Text>();
+            t.font = font;
+            t.fontSize = size;
+            t.alignment = TextAnchor.MiddleCenter;
+            t.color = Color.white;
+            t.text = text;
+            go.AddComponent<Outline>().effectColor = new Color(0, 0, 0, 0.8f);
+            return t;
+        }
+
+        public static GameObject Panel(Transform parent, string name, Color color, Vector2 anchor, Vector2 pos, Vector2 size)
+        {
+            var go = new GameObject(name, typeof(RectTransform));
+            go.transform.SetParent(parent, false);
+            var rt = (RectTransform)go.transform;
+            rt.anchorMin = rt.anchorMax = anchor;
+            rt.anchoredPosition = pos;
+            rt.sizeDelta = size;
+            go.AddComponent<Image>().color = color;
+            return go;
+        }
+
+        public static Button ButtonWidget(Transform parent, string name, Font font, string caption, Vector2 anchor, Vector2 pos, Vector2 size)
+        {
+            var go = Panel(parent, name, Color.white, anchor, pos, size);
+            var b = go.AddComponent<Button>();
+            var label = Label(go.transform, "Label", font, 40, new Vector2(0.5f, 0.5f), Vector2.zero, caption);
+            label.color = new Color(0.2f, 0.15f, 0.1f);
+            Object.DestroyImmediate(label.GetComponent<Outline>());
+            return b;
+        }
+
+        // ---- project plumbing -----------------------------------------------------------------------------------
+
+        public static Material LitMaterial(string name, Color color)
+        {
+            Directory.CreateDirectory(MaterialDir);
+            var path = $"{MaterialDir}/{name}.mat";
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (mat != null) return mat;
+            mat = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+            mat.SetColor("_BaseColor", color);
+            AssetDatabase.CreateAsset(mat, path);
+            return mat;
+        }
+
+        public static Material SpriteMaterial()
+        {
+            Directory.CreateDirectory(MaterialDir);
+            var path = $"{MaterialDir}/SpriteUnlit.mat";
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (mat != null) return mat;
+            var shader = Shader.Find("Universal Render Pipeline/2D/Sprite-Unlit-Default") ?? Shader.Find("Sprites/Default");
+            mat = new Material(shader);
+            AssetDatabase.CreateAsset(mat, path);
+            return mat;
+        }
+
+        public static void EnsureWallsLayer()
+        {
+            var tagManager = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/TagManager.asset")[0]);
+            var layers = tagManager.FindProperty("layers");
+            var slot = layers.GetArrayElementAtIndex(WallsLayer);
+            if (slot.stringValue != "Walls")
+            {
+                slot.stringValue = "Walls";
+                tagManager.ApplyModifiedPropertiesWithoutUndo();
+            }
+        }
+
+        public static void AddSceneToBuild(string path)
+        {
+            // Keep the existing position (Boot, Menu, Sandbox order is owned by FlowSceneBuilder).
+            if (EditorBuildSettings.scenes.Any(s => s.path == path)) return;
+            var scenes = EditorBuildSettings.scenes.ToList();
+            scenes.Add(new EditorBuildSettingsScene(path, true));
+            EditorBuildSettings.scenes = scenes.ToArray();
+        }
+
+        // ---- scene-level blocks --------------------------------------------------------------------------------
+
+        /// <summary>Directional light as used by every level.</summary>
+        public static GameObject Sun()
+        {
+            var light = new GameObject("Sun").AddComponent<Light>();
+            light.type = LightType.Directional;
+            light.transform.rotation = Quaternion.Euler(50f, -30f, 0f);
+            return light.gameObject;
+        }
+
+        /// <summary>Square ground plane of side <c>mapHalf * 2</c> centred on the origin.</summary>
+        public static GameObject Ground(float mapHalf, Material mat)
+        {
+            var ground = GameObject.CreatePrimitive(PrimitiveType.Plane);
+            ground.name = "Ground";
+            ground.transform.localScale = new Vector3(mapHalf * 2f / 10f, 1f, mapHalf * 2f / 10f);
+            ground.GetComponent<Renderer>().sharedMaterial = mat;
+            return ground;
+        }
+
+        /// <summary>Bakes the NavMesh on <paramref name="ground"/> (call before characters exist) and saves it as an asset.</summary>
+        public static void BakeNavMesh(GameObject ground, string navAssetPath)
+        {
+            var surface = ground.AddComponent<NavMeshSurface>();
+            surface.collectObjects = CollectObjects.All;
+            surface.useGeometry = NavMeshCollectGeometry.PhysicsColliders;
+            surface.BuildNavMesh();
+            Directory.CreateDirectory(Path.GetDirectoryName(navAssetPath));
+            AssetDatabase.DeleteAsset(navAssetPath);
+            AssetDatabase.CreateAsset(surface.navMeshData, navAssetPath);
+        }
+
+        public static AudioInstaller AudioInstaller()
+        {
+            var installer = new GameObject("Audio").AddComponent<AudioInstaller>();
+            installer.Catalog = AssetDatabase.LoadAssetAtPath<AudioCatalog>(AudioCatalogBuilder.CatalogPath);
+            return installer;
+        }
+
+        /// <summary>Follow camera aimed at <paramref name="target"/>, plus its audio listener.</summary>
+        public static Camera Camera(Transform target, Color background)
+        {
+            var cam = new GameObject("Main Camera").AddComponent<Camera>();
+            cam.tag = "MainCamera";
+            cam.fieldOfView = 40f;
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = background;
+            var follow = cam.gameObject.AddComponent<CameraFollow>();
+            follow.Target = target;
+            cam.transform.position = target.position + follow.Offset;
+            cam.transform.LookAt(target.position);
+            cam.gameObject.AddComponent<AudioListener>();
+            return cam;
+        }
+
+        public static GameObject EventSystemObject()
+        {
+            var es = new GameObject("EventSystem");
+            es.AddComponent<EventSystem>();
+            es.AddComponent<InputSystemUIInputModule>();
+            return es;
+        }
+    }
+}
