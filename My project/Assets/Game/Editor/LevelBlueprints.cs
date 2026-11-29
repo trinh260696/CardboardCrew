@@ -90,7 +90,8 @@ namespace CardboardCrew.EditorTools
         };
 
         // Village 26 m: four corner houses, a central house and a fence line north of the square. Two patrols in the north
-        // corners and one across the square's north side; items in the south half and on the flanks.
+        // corners and one across the square's north side. Only four items lie on the spawn (east) side; the rest form a chain
+        // along the far west flank and sit in the north corners (still >= 4 m from route points), so idle NPCs gather slowly.
         static LevelBlueprint Level3() => new LevelBlueprint
         {
             Number = 3, Terrain = TerrainKind.Village, MapSize = 26, TimeLimitSeconds = 140, TargetItems = 10, NpcSkill = "Mid",
@@ -102,9 +103,9 @@ namespace CardboardCrew.EditorTools
             },
             Items = new List<Vector3>
             {
-                V(-12, 0), V(-6, 12), V(-11, 3), V(-6, 0), V(3, -7), V(-11, 5),
-                V(12, -12), V(-12, -8), V(12, -8), V(9, 3), V(4, -8), V(7, -7),
-                V(8, -10),
+                V(-12, 1.5f), V(-12, 6), V(-10, -0.5f), V(-10.6f, 3.9f), V(6.5f, 11.5f), V(-12, -4.5f),
+                V(-5, 12), V(-12, -2), V(4, -0.5f), V(6.5f, -2.4f), V(9, -6.6f), V(9.5f, -11),
+                V(-7.5f, 12),
             },
             Spots = new List<SpotDef>
             {
