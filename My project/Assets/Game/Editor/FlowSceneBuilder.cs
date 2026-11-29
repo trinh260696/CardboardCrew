@@ -11,7 +11,7 @@ using UnityEngine.UI;
 
 namespace CardboardCrew.EditorTools
 {
-    /// <summary>Builds the Boot and Menu scenes and the level catalog, and puts Boot, Menu, Sandbox first in Build Settings.</summary>
+    /// <summary>Builds the Boot and Menu scenes and the level catalog, and puts Boot, Menu, Level01..Level10 first in Build Settings.</summary>
     public static class FlowSceneBuilder
     {
         public const string BootPath = "Assets/Game/Scenes/Boot.unity";
@@ -38,8 +38,13 @@ namespace CardboardCrew.EditorTools
                 catalog = ScriptableObject.CreateInstance<LevelCatalog>();
                 AssetDatabase.CreateAsset(catalog, CatalogPath);
             }
-            var level = AssetDatabase.LoadAssetAtPath<LevelDefinition>(SandboxSceneBuilder.LevelPath);
-            catalog.Levels = new List<LevelCatalog.Entry> { new LevelCatalog.Entry { SceneName = "Sandbox", Level = level } };
+            catalog.Levels = new List<LevelCatalog.Entry>();
+            for (int n = 1; n <= LevelBlueprints.All.Count; n++)
+            {
+                var level = AssetDatabase.LoadAssetAtPath<LevelDefinition>(LevelSceneBuilder.LevelPath(n));
+                if (level == null) throw new FileNotFoundException("Run LevelSceneBuilder.BuildAll first: " + LevelSceneBuilder.LevelPath(n));
+                catalog.Levels.Add(new LevelCatalog.Entry { SceneName = LevelSceneBuilder.SceneName(n), Level = level });
+            }
             EditorUtility.SetDirty(catalog);
             AssetDatabase.SaveAssets();
             return catalog;
@@ -115,7 +120,8 @@ namespace CardboardCrew.EditorTools
 
         static void SetBuildOrder()
         {
-            var first = new[] { BootPath, MenuPath, SandboxSceneBuilder.ScenePath };
+            var first = new[] { BootPath, MenuPath }
+                .Concat(Enumerable.Range(1, LevelBlueprints.All.Count).Select(LevelSceneBuilder.ScenePath)).ToArray();
             // Only the flow scenes ship; any other scene stays listed but disabled.
             var rest = EditorBuildSettings.scenes.Where(s => !first.Contains(s.path)).Select(s => new EditorBuildSettingsScene(s.path, false));
             var all = first.Select(p => new EditorBuildSettingsScene(p, true)).Concat(rest);

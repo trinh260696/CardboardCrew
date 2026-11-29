@@ -73,7 +73,7 @@ namespace CardboardCrew.Tests.PlayMode
             _world = null;
             // Only the game scenes loaded by the Boot test; the test runner's own scene must never be emptied (it hangs the run).
             var sceneName = SceneManager.GetActiveScene().name;
-            if (sceneName == "Menu" || sceneName == "Sandbox")
+            if (sceneName == "Menu" || sceneName == "Level01")
                 foreach (var root in SceneManager.GetActiveScene().GetRootGameObjects()) UnityEngine.Object.Destroy(root);
             yield return null;
             ActorRegistry.ResetAll();
@@ -230,7 +230,7 @@ namespace CardboardCrew.Tests.PlayMode
         public IEnumerator BootTimeout_PlatformNotReady_RoutesToMenuNotLevel1()
         {
             var catalog = ScriptableObject.CreateInstance<LevelCatalog>();
-            catalog.Levels.Add(new LevelCatalog.Entry { SceneName = "Sandbox", Level = ScriptableObject.CreateInstance<LevelDefinition>() });
+            catalog.Levels.Add(new LevelCatalog.Entry { SceneName = "Level01", Level = ScriptableObject.CreateInstance<LevelDefinition>() });
             try
             {
                 Platform.Use(new SilentPlatform());
@@ -240,7 +240,7 @@ namespace CardboardCrew.Tests.PlayMode
                 boot.Catalog = catalog;
 
                 float end = Time.realtimeSinceStartup + 10f;
-                while (SceneManager.GetActiveScene().name != "Menu" && SceneManager.GetActiveScene().name != "Sandbox" &&
+                while (SceneManager.GetActiveScene().name != "Menu" && SceneManager.GetActiveScene().name != "Level01" &&
                        Time.realtimeSinceStartup < end) yield return null;
                 yield return Wait(0.3f);
 

@@ -9,9 +9,21 @@ namespace CardboardCrew.EditorTools
     /// <summary>Renders the sandbox scene's main camera to Logs/sandbox.png (run in batch mode with graphics) for a visual check.</summary>
     public static class SandboxCapture
     {
-        public static void Capture()
+        public static void Capture() => CaptureScene(SandboxSceneBuilder.ScenePath, "Logs/sandbox.png");
+
+        /// <summary>Env var CAPTURE_LEVELS="1,5,9" renders Logs/levelNN.png for each level scene.</summary>
+        public static void CaptureLevels()
         {
-            EditorSceneManager.OpenScene(SandboxSceneBuilder.ScenePath, OpenSceneMode.Single);
+            foreach (var part in (System.Environment.GetEnvironmentVariable("CAPTURE_LEVELS") ?? "1").Split(','))
+            {
+                int n = int.Parse(part.Trim());
+                CaptureScene(LevelSceneBuilder.ScenePath(n), $"Logs/level{n:00}.png");
+            }
+        }
+
+        static void CaptureScene(string scenePath, string outPath)
+        {
+            EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Single);
             foreach (var s in Object.FindObjectsByType<SkeletonAnimation>(FindObjectsSortMode.None))
             {
                 s.Initialize(true);
@@ -33,10 +45,10 @@ namespace CardboardCrew.EditorTools
             tex.ReadPixels(new Rect(0, 0, rt.width, rt.height), 0, 0);
             tex.Apply();
             Directory.CreateDirectory("Logs");
-            File.WriteAllBytes("Logs/sandbox.png", tex.EncodeToPNG());
+            File.WriteAllBytes(outPath, tex.EncodeToPNG());
             cam.targetTexture = null;
             RenderTexture.active = null;
-            Debug.Log("[SandboxCapture] wrote Logs/sandbox.png");
+            Debug.Log("[SandboxCapture] wrote " + outPath);
         }
     }
 }

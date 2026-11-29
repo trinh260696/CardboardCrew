@@ -22,11 +22,21 @@ namespace CardboardCrew.Tests.PlayMode
             ActorRegistry.ResetAll();
         }
 
+        /// <summary>Sandbox is no longer in Build Settings (it ships nothing), so it is loaded by asset path in play mode.</summary>
+        static IEnumerator LoadSandbox()
+        {
+            var op = UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode("Assets/Game/Scenes/Sandbox.unity",
+                new LoadSceneParameters(LoadSceneMode.Single));
+            float end = Time.realtimeSinceStartup + 20f;
+            while (!op.isDone && Time.realtimeSinceStartup < end) yield return null;
+            Assert.IsTrue(op.isDone, "sandbox load timed out");
+        }
+
         [UnityTest]
         public IEnumerator Sandbox_RunsWithoutErrors_AndActorsMove()
         {
             Time.timeScale = 1f;
-            yield return SceneManager.LoadSceneAsync("Sandbox", LoadSceneMode.Single);
+            yield return LoadSandbox();
             yield return null;
 
             var monsters = Object.FindObjectsByType<MonsterController>(FindObjectsSortMode.None);
@@ -49,7 +59,7 @@ namespace CardboardCrew.Tests.PlayMode
         {
             Time.timeScale = 1f;
             BoosterController.Store = new MemoryStore();
-            yield return SceneManager.LoadSceneAsync("Sandbox", LoadSceneMode.Single);
+            yield return LoadSandbox();
             yield return null;
             try
             {

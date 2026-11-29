@@ -35,7 +35,7 @@ namespace CardboardCrew.Tests.PlayMode
             _local = (LocalPlatform)Platform.Current;
             _local.Store = new MemKv();
             _catalog = ScriptableObject.CreateInstance<LevelCatalog>();
-            _catalog.Levels.Add(new LevelCatalog.Entry { SceneName = "Sandbox", Level = ScriptableObject.CreateInstance<LevelDefinition>() });
+            _catalog.Levels.Add(new LevelCatalog.Entry { SceneName = "Level01", Level = ScriptableObject.CreateInstance<LevelDefinition>() });
         }
 
         [UnityTearDown]
@@ -68,8 +68,8 @@ namespace CardboardCrew.Tests.PlayMode
         {
             GameFlow.Catalog = _catalog;
             GameFlow.StartLevel(0);
-            yield return WaitForScene("Sandbox");
-            Assert.AreEqual("Sandbox", SceneManager.GetActiveScene().name);
+            yield return WaitForScene("Level01");
+            Assert.AreEqual("Level01", SceneManager.GetActiveScene().name);
             Assert.IsNotNull(MatchController.Instance);
         }
 
@@ -77,8 +77,8 @@ namespace CardboardCrew.Tests.PlayMode
         public IEnumerator FirstRun_GoesStraightToLevel1()
         {
             yield return SceneManager.LoadSceneAsync("Boot", LoadSceneMode.Single);
-            yield return WaitForScene("Sandbox");
-            Assert.AreEqual("Sandbox", SceneManager.GetActiveScene().name);
+            yield return WaitForScene("Level01");
+            Assert.AreEqual("Level01", SceneManager.GetActiveScene().name);
             Assert.GreaterOrEqual(_local.GameplayStartCount, 1);
         }
 
@@ -233,7 +233,7 @@ namespace CardboardCrew.Tests.PlayMode
             _local.Store = new MemKv();
             SaveService.Invalidate();
             GameFlow.StartLevel(0);
-            yield return WaitForScene("Sandbox");
+            yield return WaitForScene("Level01");
             GameFlow.GoToMenu();
             yield return WaitForScene("Menu");
             Assert.IsTrue(SaveService.Progress.TutorialSeen);

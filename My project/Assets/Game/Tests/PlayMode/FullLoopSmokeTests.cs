@@ -65,8 +65,8 @@ namespace CardboardCrew.Tests.PlayMode
             Platform.Use(ads);
 
             yield return SceneManager.LoadSceneAsync("Boot", LoadSceneMode.Single);
-            yield return WaitUntilScene("Sandbox", 10f);
-            Assert.AreEqual("Sandbox", SceneManager.GetActiveScene().name, "first run goes straight to level 1");
+            yield return WaitUntilScene("Level01", 10f);
+            Assert.AreEqual("Level01", SceneManager.GetActiveScene().name, "first run goes straight to level 1");
             Assert.IsNotNull(MatchController.Instance);
             Assert.AreEqual(MatchState.Playing, MatchController.Instance.Rules.State);
 
@@ -99,8 +99,8 @@ namespace CardboardCrew.Tests.PlayMode
             Platform.Use(ads);
 
             yield return SceneManager.LoadSceneAsync("Boot", LoadSceneMode.Single);
-            yield return WaitUntilScene("Sandbox", 10f);
-            Assert.AreEqual("Sandbox", SceneManager.GetActiveScene().name);
+            yield return WaitUntilScene("Level01", 10f);
+            Assert.AreEqual("Level01", SceneManager.GetActiveScene().name);
             var panel = Object.FindAnyObjectByType<ResultPanel>();
             Assert.IsNotNull(panel);
 
