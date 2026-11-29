@@ -33,6 +33,25 @@ namespace CardboardCrew.EditorTools
             ["bomb_icon"] = BombIcon,
             ["wand_icon"] = WandIcon,
             ["smoke_icon"] = SmokeIcon,
+            // Village reuses the original hiding-spot art; forest and warehouse get their own palette and shapes.
+            ["bush_village"] = Bush,
+            ["crate_village"] = Crate,
+            ["well_village"] = Well,
+            ["wardrobe_village"] = Wardrobe,
+            ["bush_forest"] = BushForest,
+            ["crate_forest"] = CrateForest,
+            ["well_forest"] = WellForest,
+            ["wardrobe_forest"] = WardrobeForest,
+            ["bush_warehouse"] = BushWarehouse,
+            ["crate_warehouse"] = CrateWarehouse,
+            ["well_warehouse"] = WellWarehouse,
+            ["wardrobe_warehouse"] = WardrobeWarehouse,
+            ["decor_flower"] = DecorFlower,
+            ["decor_stone"] = DecorStone,
+            ["decor_mushroom"] = DecorMushroom,
+            ["decor_leaf"] = DecorLeaf,
+            ["decor_pallet"] = DecorPallet,
+            ["decor_barrel"] = DecorBarrel,
         };
 
         public static IEnumerable<string> Names => Painters.Keys;
@@ -218,6 +237,142 @@ namespace CardboardCrew.EditorTools
             float d = Mathf.Min(Dist(u, v, 0.5f, 0.45f) / 0.3f, Mathf.Min(Dist(u, v, 0.32f, 0.38f) / 0.2f, Dist(u, v, 0.68f, 0.38f) / 0.2f));
             if (d > 1f) return null;
             return new Color32(120, 210, 90, 240);
+        });
+
+        // ---- forest: dark greens, tree stumps, mossy wood -----------------------------------------------------
+
+        static void BushForest(Color32[] p) => Fill(p, (u, v) =>
+        {
+            // Tall dark fir: stacked triangles over a trunk.
+            if (InRect(u, v, 0.45f, 0.04f, 0.55f, 0.22f)) return new Color32(70, 44, 24, 255);
+            for (int i = 0; i < 3; i++)
+            {
+                float baseV = 0.18f + i * 0.24f, halfW = 0.4f - i * 0.1f;
+                if (v >= baseV && v <= baseV + 0.34f && Mathf.Abs(u - 0.5f) <= halfW * (1f - (v - baseV) / 0.34f))
+                    return i % 2 == 0 ? new Color32(18, 80, 42, 255) : new Color32(26, 102, 54, 255);
+            }
+            return null;
+        });
+
+        static void CrateForest(Color32[] p) => Fill(p, (u, v) =>
+        {
+            // Tree stump: ellipse top with growth rings over a bark side.
+            float dx = (u - 0.5f) / 0.4f, dy = (v - 0.6f) / 0.28f;
+            float e = Mathf.Sqrt(dx * dx + dy * dy);
+            if (e <= 1f)
+                return Mathf.Sin(e * 18f) > 0.3f ? new Color32(150, 104, 56, 255) : new Color32(190, 140, 84, 255);
+            if (InRect(u, v, 0.1f, 0.2f, 0.9f, 0.6f) && Mathf.Abs(dx) <= 1f) return new Color32(84, 54, 30, 255);
+            return null;
+        });
+
+        static void WellForest(Color32[] p) => Fill(p, (u, v) =>
+        {
+            // Mossy pond: grey-green stones around dark water.
+            float d = Dist(u, v, 0.5f, 0.5f);
+            if (d > 0.4f) return null;
+            if (d > 0.3f) return (int)(u * 12f + v * 12f) % 2 == 0 ? new Color32(78, 110, 70, 255) : new Color32(100, 124, 90, 255);
+            return new Color32(20, 52, 48, 255);
+        });
+
+        static void WardrobeForest(Color32[] p) => Fill(p, (u, v) =>
+        {
+            // Hollow tree trunk with a dark opening.
+            if (!InRect(u, v, 0.22f, 0.04f, 0.78f, 0.96f)) return null;
+            if (InRect(u, v, 0.4f, 0.1f, 0.6f, 0.6f) || (v >= 0.6f && Dist(u, v, 0.5f, 0.6f) < 0.1f))
+                return new Color32(20, 12, 8, 255);
+            return (int)(u * 20f) % 2 == 0 ? new Color32(88, 58, 34, 255) : new Color32(70, 46, 26, 255);
+        });
+
+        // ---- warehouse: steel blue, orange, concrete grey -----------------------------------------------------
+
+        static void BushWarehouse(Color32[] p) => Fill(p, (u, v) =>
+        {
+            // Stack of tarp-covered sacks: three grey-blue lumps.
+            bool lump = Dist(u, v, 0.3f, 0.3f) < 0.24f || Dist(u, v, 0.7f, 0.3f) < 0.24f || Dist(u, v, 0.5f, 0.58f) < 0.26f;
+            if (!lump) return null;
+            return v % 0.16f < 0.03f ? new Color32(70, 80, 96, 255) : new Color32(112, 126, 148, 255);
+        });
+
+        static void CrateWarehouse(Color32[] p) => Fill(p, (u, v) =>
+        {
+            // Orange shipping box with a metal frame and hazard stripe.
+            if (!InRect(u, v, 0.1f, 0.1f, 0.9f, 0.9f)) return null;
+            if (!InRect(u, v, 0.16f, 0.16f, 0.84f, 0.84f)) return new Color32(70, 74, 84, 255);
+            if (InRect(u, v, 0.16f, 0.44f, 0.84f, 0.56f)) return (int)((u + v) * 14f) % 2 == 0 ? new Color32(30, 30, 34, 255) : new Color32(250, 210, 40, 255);
+            return new Color32(228, 120, 30, 255);
+        });
+
+        static void WellWarehouse(Color32[] p) => Fill(p, (u, v) =>
+        {
+            // Open floor drain: steel ring and grate.
+            float d = Dist(u, v, 0.5f, 0.5f);
+            if (d > 0.4f) return null;
+            if (d > 0.33f) return new Color32(60, 66, 78, 255);
+            return (int)(u * 14f) % 2 == 0 ? new Color32(26, 28, 34, 255) : new Color32(90, 98, 112, 255);
+        });
+
+        static void WardrobeWarehouse(Color32[] p) => Fill(p, (u, v) =>
+        {
+            // Blue metal locker with vents and a handle.
+            if (!InRect(u, v, 0.2f, 0.04f, 0.8f, 0.96f)) return null;
+            if (Mathf.Abs(u - 0.5f) < 0.015f) return new Color32(20, 36, 60, 255);
+            if (InRect(u, v, 0.28f, 0.76f, 0.44f, 0.9f) && (int)(v * 40f) % 2 == 0) return new Color32(20, 36, 60, 255);
+            if (InRect(u, v, 0.43f, 0.46f, 0.46f, 0.56f) || InRect(u, v, 0.54f, 0.46f, 0.57f, 0.56f)) return new Color32(210, 214, 222, 255);
+            return new Color32(40, 96, 168, 255);
+        });
+
+        // ---- decorations -----------------------------------------------------------------------------------
+
+        static void DecorFlower(Color32[] p) => Fill(p, (u, v) =>
+        {
+            if (InRect(u, v, 0.48f, 0.1f, 0.52f, 0.5f)) return new Color32(50, 130, 50, 255);
+            if (Dist(u, v, 0.5f, 0.6f) < 0.08f) return new Color32(250, 210, 50, 255);
+            for (int i = 0; i < 5; i++)
+            {
+                float a = i * 1.2566f;
+                if (Dist(u, v, 0.5f + Mathf.Cos(a) * 0.15f, 0.6f + Mathf.Sin(a) * 0.15f) < 0.09f) return new Color32(240, 110, 150, 255);
+            }
+            return null;
+        });
+
+        static void DecorStone(Color32[] p) => Fill(p, (u, v) =>
+        {
+            bool s = Dist(u, v, 0.4f, 0.4f) < 0.2f || Dist(u, v, 0.62f, 0.36f) < 0.15f;
+            if (!s) return null;
+            return v > 0.45f ? new Color32(176, 176, 180, 255) : new Color32(132, 134, 140, 255);
+        });
+
+        static void DecorMushroom(Color32[] p) => Fill(p, (u, v) =>
+        {
+            if (InRect(u, v, 0.44f, 0.1f, 0.56f, 0.5f)) return new Color32(240, 230, 210, 255);
+            if (v >= 0.45f && v <= 0.8f && Dist(u, v * 1.3f - 0.1f, 0.5f, 0.5f) < 0.36f)
+                return Dist(u, v, 0.4f, 0.62f) < 0.06f || Dist(u, v, 0.6f, 0.68f) < 0.05f ? new Color32(255, 245, 235, 255) : new Color32(200, 50, 50, 255);
+            return null;
+        });
+
+        static void DecorLeaf(Color32[] p) => Fill(p, (u, v) =>
+        {
+            // Pointed oval leaf on the diagonal with a centre vein.
+            float a = (u + v) * 0.7071f - 0.7071f, b = (v - u) * 0.7071f;
+            if (Mathf.Abs(b) < 0.02f && Mathf.Abs(a) < 0.3f) return new Color32(150, 80, 20, 255);
+            if (Mathf.Abs(a) < 0.3f && Mathf.Abs(b) < 0.14f * (1f - Mathf.Abs(a) / 0.3f) + 0.02f) return new Color32(210, 140, 40, 255);
+            return null;
+        });
+
+        static void DecorPallet(Color32[] p) => Fill(p, (u, v) =>
+        {
+            if (!InRect(u, v, 0.08f, 0.2f, 0.92f, 0.8f)) return null;
+            bool gap = InRect(u, v, 0.08f, 0.36f, 0.92f, 0.42f) || InRect(u, v, 0.08f, 0.58f, 0.92f, 0.64f);
+            if (gap) return null;
+            return v % 0.2f < 0.02f ? new Color32(120, 84, 44, 255) : new Color32(190, 146, 86, 255);
+        });
+
+        static void DecorBarrel(Color32[] p) => Fill(p, (u, v) =>
+        {
+            if (!InRect(u, v, 0.24f, 0.1f, 0.76f, 0.9f)) return null;
+            if (Mathf.Abs(v - 0.3f) < 0.03f || Mathf.Abs(v - 0.7f) < 0.03f) return new Color32(40, 40, 44, 255);
+            if (v > 0.84f) return new Color32(90, 20, 20, 255);
+            return new Color32(170, 36, 36, 255);
         });
 
         static void Wardrobe(Color32[] p) => Fill(p, (u, v) =>
