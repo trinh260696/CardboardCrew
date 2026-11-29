@@ -15,14 +15,49 @@ namespace CardboardCrew.Tests.PlayMode
     {
         static string ScenePath(int n) => $"Assets/Game/Scenes/Levels/Level{n:00}.unity";
 
+        sealed class MemKv : IKeyValueStore
+        {
+            readonly Dictionary<string, string> _d = new Dictionary<string, string>();
+            public bool HasKey(string k) => _d.ContainsKey(k);
+            public string GetString(string k, string fallback) => _d.TryGetValue(k, out var v) ? v : fallback;
+            public void SetString(string k, string v) => _d[k] = v;
+            public void DeleteKey(string k) => _d.Remove(k);
+        }
+
+        sealed class MemoryStore : IBoosterStore
+        {
+            public string Data = "";
+            public string Load() => Data;
+            public void Save(string data) => Data = data;
+        }
+
+        [SetUp]
+        public void Setup()
+        {
+            Time.timeScale = 1f;
+            Platform.Installer = null;
+            AdService.ResetForTests();
+            Platform.ResetForTests();
+            SaveService.ResetForTests();
+            GameFlow.ResetForTests();
+            ((LocalPlatform)Platform.Current).Store = new MemKv(); // never touch the developer's real PlayerPrefs
+            BoosterController.Store = new MemoryStore();
+        }
+
         [UnityTearDown]
         public IEnumerator Teardown()
         {
             Time.timeScale = 1f;
-            Platform.Installer = null;
+            AudioListener.pause = false;
+            AdService.ResetForTests();
             foreach (var root in SceneManager.GetActiveScene().GetRootGameObjects()) Object.Destroy(root);
             yield return null;
             ActorRegistry.ResetAll();
+            UiBlocker.DestroyForTests();
+            BoosterController.ResetDefaults();
+            Platform.Installer = null;
+            Platform.ResetForTests();
+            SaveService.ResetForTests();
             GameFlow.ResetForTests();
         }
 
@@ -82,7 +117,6 @@ namespace CardboardCrew.Tests.PlayMode
             var catalog = UnityEditor.AssetDatabase.LoadAssetAtPath<LevelCatalog>("Assets/Game/Data/Levels/LevelCatalog.asset");
             for (int n = 1; n <= 10; n++)
             {
-                Platform.Installer = null;
                 GameFlow.Catalog = catalog;
                 GameFlow.StartLevel(n - 1);
                 float end = Time.realtimeSinceStartup + 20f;
@@ -91,8 +125,14 @@ namespace CardboardCrew.Tests.PlayMode
                 yield return null;
                 Assert.IsNotNull(MatchController.Instance, "Level" + n);
 
+                var actors = Object.FindObjectsByType<MonsterController>(FindObjectsSortMode.None).Select(m => m.transform)
+                    .Concat(Object.FindObjectsByType<NpcController>(FindObjectsSortMode.None).Select(c => c.transform)).ToArray();
+                var startPos = actors.Select(t => t.position).ToArray();
+
                 end = Time.realtimeSinceStartup + 5f;
                 while (Time.realtimeSinceStartup < end) yield return null;
+                Assert.IsTrue(actors.Where((t, i) => t != null && Vector3.Distance(t.position, startPos[i]) > 1f).Any(), $"Level{n}: nothing moved in 5 s");
+                Assert.IsFalse(PlayerPrefs.HasKey(SaveService.ProgressKey), "test leaked into real PlayerPrefs");
 
                 // An error log would already have failed the test; the match must be running or legitimately over.
                 var state = MatchController.Instance.Rules.State;
@@ -100,6 +140,12 @@ namespace CardboardCrew.Tests.PlayMode
                 foreach (var root in SceneManager.GetActiveScene().GetRootGameObjects()) Object.Destroy(root);
                 yield return null;
                 ActorRegistry.ResetAll();
+                // A level that ended within the 5 s may have requested a midgame ad / paused time: clear it before the next level.
+                Time.timeScale = 1f;
+                AudioListener.pause = false;
+                AdService.ResetForTests();
+                UiBlocker.DestroyForTests();
+                SaveService.ResetForTests();
             }
         }
     }

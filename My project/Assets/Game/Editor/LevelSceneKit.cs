@@ -99,7 +99,8 @@ namespace CardboardCrew.EditorTools
             var tier = AssetDatabase.LoadAssetAtPath<MonsterTierProfile>($"{DataAssetGenerator.DataRoot}/Tiers/Tier{tierLevel}.asset");
             var root = CharacterRoot("Monster_" + folder, folder, 1.8f, null, null, null);
             var mc = root.AddComponent<MonsterController>();
-            mc.Tier = tier;
+            // The shared prefab carries no tier: each scene instance overrides it (recorded), so rebuilding another level can never change it.
+            mc.Tier = null;
             root.GetComponent<NavMeshAgent>().speed = tier.Data.MoveSpeed;
             root.AddComponent<StunVisual>().StarsSprite = stars;
             var prefab = SavePrefab(root, "Monster_" + folder);
@@ -118,6 +119,7 @@ namespace CardboardCrew.EditorTools
             var controller = instance.GetComponent<MonsterController>();
             controller.Route = route;
             controller.Tier = tier;
+            PrefabUtility.RecordPrefabInstancePropertyModifications(controller);
         }
 
         public static GameObject CharacterRoot(string name, string folder, float height, Sprite box, Material mat, TargetKind? kind)

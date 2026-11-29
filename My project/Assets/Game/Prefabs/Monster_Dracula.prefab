@@ -83,7 +83,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 362d7d80ecceb0349974ff5c5afab592, type: 3}
   m_Name: 
   m_EditorClassIdentifier: CardboardCrew.Game::CardboardCrew.Game.MonsterController
-  Tier: {fileID: 11400000, guid: cb9d29af8431d034b8e08dd700c71b15, type: 2}
+  Tier: {fileID: 0}
   Route: {fileID: 0}
   SightBlockers:
     serializedVersion: 2

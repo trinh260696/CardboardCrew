@@ -34,8 +34,14 @@ namespace CardboardCrew.EditorTools
             Directory.CreateDirectory(LevelDir);
             Directory.CreateDirectory(LevelSceneKit.PrefabDir);
 
-            foreach (var b in LevelBlueprints.All) Build(b, sprites, boosterPrefabs);
-            RestoreNpcPrefabDefaultSkill();
+            try
+            {
+                foreach (var b in LevelBlueprints.All) Build(b, sprites, boosterPrefabs);
+            }
+            finally
+            {
+                RestorePrefabDefaults();
+            }
             AssetDatabase.SaveAssets();
             Debug.Log("[LevelSceneBuilder] Built " + LevelBlueprints.All.Count + " levels");
         }
@@ -116,19 +122,34 @@ namespace CardboardCrew.EditorTools
             EditorSceneManager.SaveScene(scene, ScenePath(b.Number));
         }
 
-        /// <summary>Gives the shared NPC prefabs back the Mid skill (what the sandbox scene relies on); level scenes override it per instance.</summary>
-        static void RestoreNpcPrefabDefaultSkill()
+        /// <summary>
+        /// Gives the shared prefabs back the defaults the sandbox scene relies on (NPC skill Mid; monster tiers 0/1/2 for
+        /// Enemy_2/Enemy_4/Shark); level scenes override both per instance.
+        /// </summary>
+        static void RestorePrefabDefaults()
         {
             var mid = AssetDatabase.LoadAssetAtPath<NpcSkillProfile>($"{DataAssetGenerator.DataRoot}/Npc/NpcSkill_Mid.asset");
             foreach (var folder in new[] { "Char_2", "Char_3", "Char_4", "Char_5" })
+                EditPrefab($"{LevelSceneKit.PrefabDir}/Npc_{folder}.prefab", root => root.GetComponent<NpcController>().Skill = mid);
+
+            var sandboxTiers = new[] { ("Enemy_2", 0), ("Enemy_4", 1), ("Shark", 2) };
+            foreach (var (folder, level) in sandboxTiers)
             {
-                var path = $"{LevelSceneKit.PrefabDir}/Npc_{folder}.prefab";
-                if (!File.Exists(path)) continue;
-                var root = PrefabUtility.LoadPrefabContents(path);
-                root.GetComponent<NpcController>().Skill = mid;
-                PrefabUtility.SaveAsPrefabAsset(root, path);
-                PrefabUtility.UnloadPrefabContents(root);
+                var tier = AssetDatabase.LoadAssetAtPath<MonsterTierProfile>($"{DataAssetGenerator.DataRoot}/Tiers/Tier{level}.asset");
+                EditPrefab($"{LevelSceneKit.PrefabDir}/Monster_{folder}.prefab", root => root.GetComponent<MonsterController>().Tier = tier);
             }
+        }
+
+        static void EditPrefab(string path, System.Action<GameObject> edit)
+        {
+            if (!File.Exists(path)) return;
+            var root = PrefabUtility.LoadPrefabContents(path);
+            try
+            {
+                edit(root);
+                PrefabUtility.SaveAsPrefabAsset(root, path);
+            }
+            finally { PrefabUtility.UnloadPrefabContents(root); }
         }
 
         static string SpotSprite(TerrainTheme t, HidingKind k)
