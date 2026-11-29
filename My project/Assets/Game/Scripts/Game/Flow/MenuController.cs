@@ -28,6 +28,7 @@ namespace CardboardCrew.Game
         {
             if (LevelGrid == null || LevelButtonTemplate == null) return;
             LevelButtonTemplate.gameObject.SetActive(false);
+            // HighestUnlockedLevel is a 0-based index: level i (0-based) is open when i <= highest.
             int highest = SaveService.Progress.HighestUnlockedLevel;
             for (int i = 0; i < GameFlow.LevelCount; i++)
             {
@@ -36,10 +37,15 @@ namespace CardboardCrew.Game
                 b.gameObject.SetActive(true);
                 bool open = i <= highest;
                 b.interactable = open;
-                var label = b.GetComponentInChildren<Text>();
-                if (label != null) label.text = open ? (i + 1).ToString() : "Khóa";
+                var label = b.GetComponentInChildren<Text>(true);
+                if (label != null) label.text = (i + 1).ToString();
+                var lockIcon = b.transform.Find("Lock");
+                if (lockIcon != null) lockIcon.gameObject.SetActive(!open);
                 int index = i;
-                b.onClick.AddListener(() => GameFlow.StartLevel(index));
+                b.onClick.AddListener(() =>
+                {
+                    if (index <= SaveService.Progress.HighestUnlockedLevel) GameFlow.StartLevel(index);
+                });
             }
         }
 

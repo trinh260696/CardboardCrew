@@ -35,6 +35,7 @@ namespace CardboardCrew.EditorTools
             ["bomb_icon"] = BombIcon,
             ["wand_icon"] = WandIcon,
             ["smoke_icon"] = SmokeIcon,
+            ["lock_icon"] = LockIcon,
             // Village reuses the original hiding-spot art; forest and warehouse get their own palette and shapes.
             ["bush_village"] = Bush,
             ["crate_village"] = Crate,
@@ -243,6 +244,20 @@ namespace CardboardCrew.EditorTools
             float d = Mathf.Min(Dist(u, v, 0.5f, 0.45f) / 0.3f, Mathf.Min(Dist(u, v, 0.32f, 0.38f) / 0.2f, Dist(u, v, 0.68f, 0.38f) / 0.2f));
             if (d > 1f) return null;
             return new Color32(120, 210, 90, 240);
+        });
+
+        static void LockIcon(Color32[] p) => Fill(p, (u, v) =>
+        {
+            // Padlock: dark-outlined gold body with a keyhole, grey shackle arc above it.
+            if (InRect(u, v, 0.2f, 0.1f, 0.8f, 0.56f))
+            {
+                if (!InRect(u, v, 0.25f, 0.15f, 0.75f, 0.51f)) return new Color32(90, 60, 10, 255);
+                if (Dist(u, v, 0.5f, 0.38f) < 0.06f || InRect(u, v, 0.475f, 0.22f, 0.525f, 0.38f)) return new Color32(60, 40, 10, 255);
+                return new Color32(240, 190, 50, 255);
+            }
+            float d = Dist(u, v, 0.5f, 0.6f);
+            if (v > 0.56f && d > 0.17f && d < 0.27f) return new Color32(150, 150, 160, 255);
+            return null;
         });
 
         // ---- forest: dark greens, tree stumps, mossy wood -----------------------------------------------------

@@ -105,9 +105,18 @@ namespace CardboardCrew.EditorTools
             layout.spacing = new Vector2(20, 20);
             layout.padding = new RectOffset(20, 20, 20, 20);
             layout.childAlignment = TextAnchor.UpperCenter;
+            layout.constraint = GridLayoutGroup.Constraint.FixedColumnCount; // 10 levels as 5 x 2
+            layout.constraintCount = 5;
             menu.LevelGrid = (RectTransform)grid.transform;
 
             var template = LevelSceneKit.ButtonWidget(grid.transform, "LevelButtonTemplate", font, "1", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(150, 110));
+            // Padlock badge in the corner; MenuController shows it only on locked levels.
+            var lockIcon = LevelSceneKit.Panel(template.transform, "Lock", Color.white, new Vector2(1f, 1f), new Vector2(-28, -28), new Vector2(52, 52));
+            var lockImage = lockIcon.GetComponent<Image>();
+            lockImage.sprite = PlaceholderArt.EnsureAll()["lock_icon"];
+            lockImage.preserveAspect = true;
+            lockImage.raycastTarget = false;
+            lockIcon.SetActive(false);
             template.gameObject.SetActive(false);
             menu.LevelButtonTemplate = template;
 

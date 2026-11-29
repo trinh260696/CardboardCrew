@@ -8,6 +8,7 @@ namespace CardboardCrew.Core
     public sealed class ProgressData
     {
         public int Version = 1;
+        /// <summary>0-based index of the highest open level (0 = level 1 only). Winning the last level stores the level count ("all done").</summary>
         public int HighestUnlockedLevel = 0;
         public bool TutorialSeen;
         public bool Muted;
