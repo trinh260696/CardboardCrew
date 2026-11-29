@@ -44,7 +44,7 @@ namespace CardboardCrew.Core
         public const float EdgeMargin = 1f;
         public const float MinSeparation = 1f;
         /// <summary>Walking speed of every level NPC (player is 3.5 m/s); slow enough that helpers cannot hoover the map instantly.</summary>
-        public const float NpcSpeed = 1.0f;
+        public const float NpcSpeed = 2.0f;
         /// <summary>The NPCs alone must need at least this long to collect the target (see <see cref="IdleCollectionSeconds"/>).</summary>
         public const float MinIdleCollectionSeconds = 15f;
 
@@ -143,16 +143,28 @@ namespace CardboardCrew.Core
             foreach (var p in pickups) yield return ($"pickup {p.Kind}", p.Position);
         }
 
+        const float GridCell = 0.5f;
+        const float AgentRadius = 0.5f;
+        const float PickupReach = 0.6f;
+
         /// <summary>
-        /// Optimistic model of the NPCs collecting alone: each NPC repeatedly walks (straight line, no walls, no monsters) to the
-        /// nearest remaining item at <see cref="NpcSpeed"/>. Returns the time at which the target count is reached.
+        /// Optimistic model of the NPCs collecting alone: each NPC repeatedly walks (shortest path around walls, no monsters, no
+        /// fleeing) to the nearest remaining item at <see cref="NpcSpeed"/>, stopping <see cref="PickupReach"/> short.
+        /// Returns the time at which the target count is reached.
         /// </summary>
         public static float IdleCollectionSeconds(LevelBlueprint b)
         {
+            if (b.Npcs == null || b.Npcs.Count == 0) return float.PositiveInfinity;
+            var grid = new PathGrid(b);
             var remaining = new List<Vector3>(b.Items);
             var pos = new List<Vector3>();
             foreach (var n in b.Npcs) pos.Add(n.Spawn);
-            if (pos.Count == 0) return float.PositiveInfinity;
+            var fields = new Dictionary<Vector3, float[]>();
+            float[] Field(Vector3 p)
+            {
+                if (!fields.TryGetValue(p, out var f)) fields[p] = f = grid.Distances(p);
+                return f;
+            }
             var clock = new float[pos.Count];
             float last = 0f;
             for (int collected = 0; collected < b.TargetItems; collected++)
@@ -160,15 +172,97 @@ namespace CardboardCrew.Core
                 if (remaining.Count == 0) return float.PositiveInfinity;
                 int who = 0;
                 for (int i = 1; i < clock.Length; i++) if (clock[i] < clock[who]) who = i;
+                var field = Field(pos[who]);
                 int pick = 0;
+                float best = grid.At(field, remaining[0]);
                 for (int j = 1; j < remaining.Count; j++)
-                    if (FlatDistance(pos[who], remaining[j]) < FlatDistance(pos[who], remaining[pick])) pick = j;
-                clock[who] += FlatDistance(pos[who], remaining[pick]) / NpcSpeed;
+                {
+                    float d = grid.At(field, remaining[j]);
+                    if (d < best) { best = d; pick = j; }
+                }
+                if (best >= PathGrid.Unreachable) return float.PositiveInfinity;
+                clock[who] += Mathf.Max(0f, best - PickupReach) / NpcSpeed;
                 pos[who] = remaining[pick];
                 remaining.RemoveAt(pick);
                 last = Mathf.Max(last, clock[who]);
             }
             return last;
+        }
+
+        /// <summary>Coarse walkability grid (agent radius already subtracted) with Dijkstra distance fields.</summary>
+        sealed class PathGrid
+        {
+            public const float Unreachable = 1e8f;
+            readonly int _n;
+            readonly float _half;
+            readonly bool[] _blocked;
+
+            public PathGrid(LevelBlueprint b)
+            {
+                _n = Mathf.Max(1, Mathf.RoundToInt(b.MapSize / GridCell));
+                _half = b.MapSize / 2f;
+                _blocked = new bool[_n * _n];
+                for (int i = 0; i < _n; i++)
+                    for (int j = 0; j < _n; j++)
+                    {
+                        float x = -_half + (i + 0.5f) * GridCell, z = -_half + (j + 0.5f) * GridCell;
+                        bool blocked = Mathf.Abs(x) > _half - 0.25f - AgentRadius || Mathf.Abs(z) > _half - 0.25f - AgentRadius;
+                        if (!blocked && b.Walls != null)
+                            foreach (var w in b.Walls)
+                                if (x >= w.xMin - AgentRadius && x <= w.xMax + AgentRadius && z >= w.yMin - AgentRadius && z <= w.yMax + AgentRadius)
+                                { blocked = true; break; }
+                        _blocked[i * _n + j] = blocked;
+                    }
+            }
+
+            int Cell(Vector3 p)
+            {
+                int i = Mathf.Clamp((int)((p.x + _half) / GridCell), 0, _n - 1);
+                int j = Mathf.Clamp((int)((p.z + _half) / GridCell), 0, _n - 1);
+                if (!_blocked[i * _n + j]) return i * _n + j;
+                int best = i * _n + j, bestD = int.MaxValue;
+                for (int di = -3; di <= 3; di++)
+                    for (int dj = -3; dj <= 3; dj++)
+                    {
+                        int a = i + di, c = j + dj;
+                        if (a < 0 || c < 0 || a >= _n || c >= _n || _blocked[a * _n + c]) continue;
+                        int d = di * di + dj * dj;
+                        if (d < bestD) { bestD = d; best = a * _n + c; }
+                    }
+                return best;
+            }
+
+            public float At(float[] field, Vector3 p) => field[Cell(p)];
+
+            public float[] Distances(Vector3 from)
+            {
+                var dist = new float[_n * _n];
+                for (int k = 0; k < dist.Length; k++) dist[k] = Unreachable;
+                int start = Cell(from);
+                dist[start] = 0f;
+                var open = new List<(float, int)> { (0f, start) };
+                while (open.Count > 0)
+                {
+                    int bi = 0;
+                    for (int k = 1; k < open.Count; k++) if (open[k].Item1 < open[bi].Item1) bi = k;
+                    var (d, cell) = open[bi];
+                    open.RemoveAt(bi);
+                    if (d > dist[cell]) continue;
+                    int ci = cell / _n, cj = cell % _n;
+                    for (int di = -1; di <= 1; di++)
+                        for (int dj = -1; dj <= 1; dj++)
+                        {
+                            if (di == 0 && dj == 0) continue;
+                            int a = ci + di, c = cj + dj;
+                            if (a < 0 || c < 0 || a >= _n || c >= _n || _blocked[a * _n + c]) continue;
+                            if (di != 0 && dj != 0 && (_blocked[(ci + di) * _n + cj] || _blocked[ci * _n + cj + dj])) continue;
+                            float nd = d + GridCell * (di != 0 && dj != 0 ? 1.4142f : 1f);
+                            int idx = a * _n + c;
+                            if (nd < dist[idx]) { dist[idx] = nd; open.Add((nd, idx)); }
+                        }
+                }
+                return dist;
+            }
         }
 
         /// <summary>True when the XZ projection of <paramref name="p"/> lies inside the XZ rectangle (edges included).</summary>
