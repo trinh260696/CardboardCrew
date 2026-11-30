@@ -117,7 +117,7 @@ namespace CardboardCrew.EditorTools
             return "Other (" + t.Name + ")";
         }
 
-        static string Mb(long bytes) => (bytes / 1048576.0).ToString("0.00", CultureInfo.InvariantCulture) + " MB";
+        static string Mb(long bytes) => (bytes / 1000000.0).ToString("0.00", CultureInfo.InvariantCulture) + " MB"; // decimal MB, same unit as build-size-log.md
 
         struct Entry
         {
