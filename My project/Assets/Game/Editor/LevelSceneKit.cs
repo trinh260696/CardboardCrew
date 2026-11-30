@@ -275,7 +275,7 @@ namespace CardboardCrew.EditorTools
                 var b = ButtonWidget(barGo.transform, "Booster_" + BoosterCatalog.RewardedKinds[i], font, English(L.Booster(BoosterCatalog.RewardedKinds[i])), new Vector2(0f, 0.5f),
                     new Vector2(w * 0.5f + i * (w + gap), 0), new Vector2(w, 110));
                 var label = b.GetComponentInChildren<Text>();
-                label.fontSize = 26;
+                label.fontSize = label.resizeTextMaxSize = 26;
                 label.rectTransform.sizeDelta = new Vector2(w, 100);
                 bar.Buttons[i] = b;
                 bar.Captions[i] = label;
@@ -283,7 +283,7 @@ namespace CardboardCrew.EditorTools
             var slot = ButtonWidget(barGo.transform, "PickupSlot", font, "", new Vector2(0f, 0.5f),
                 new Vector2(w * 0.5f + count * (w + gap), 0), new Vector2(w, 110));
             var slotLabel = slot.GetComponentInChildren<Text>();
-            slotLabel.fontSize = 26;
+            slotLabel.fontSize = slotLabel.resizeTextMaxSize = 26;
             slotLabel.rectTransform.sizeDelta = new Vector2(w, 100);
             bar.SlotButton = slot;
             bar.SlotCaption = slotLabel;
@@ -305,6 +305,8 @@ namespace CardboardCrew.EditorTools
             t.alignment = TextAnchor.MiddleCenter;
             t.color = Color.white;
             t.text = text;
+            // Free labels never clip (translations differ in length); button labels switch back to wrapping.
+            t.horizontalOverflow = HorizontalWrapMode.Overflow;
             go.AddComponent<Outline>().effectColor = new Color(0, 0, 0, 0.8f);
             return t;
         }
@@ -327,6 +329,10 @@ namespace CardboardCrew.EditorTools
             var b = go.AddComponent<Button>();
             var label = Label(go.transform, "Label", font, 40, new Vector2(0.5f, 0.5f), Vector2.zero, caption);
             label.color = new Color(0.2f, 0.15f, 0.1f);
+            label.horizontalOverflow = HorizontalWrapMode.Wrap;
+            label.resizeTextForBestFit = true; // long translations shrink to fit the button instead of spilling out
+            label.resizeTextMinSize = 18;
+            label.resizeTextMaxSize = label.fontSize;
             Object.DestroyImmediate(label.GetComponent<Outline>());
             return b;
         }
