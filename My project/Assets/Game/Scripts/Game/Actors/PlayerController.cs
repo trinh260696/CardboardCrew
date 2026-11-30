@@ -58,7 +58,9 @@ namespace CardboardCrew.Game
             if (_controls.UseSlot.WasPressedThisFrame()) { var b = GetComponent<BoosterController>(); if (b != null) b.UseSlot(); }
             if (_body.InHiding) { Animate(Vector3.zero); return; }
 
-            var input = Vector2.ClampMagnitude(_controls.Move.ReadValue<Vector2>(), 1f);
+            // Web builds also read raw browser key events, which survive keyboard tools like UniKey (Telex).
+            var raw = WebKeyInput.Combine(_controls.Move.ReadValue<Vector2>(), WebKeyInput.Move);
+            var input = Vector2.ClampMagnitude(raw, 1f);
             var move = CameraRelative(input) * (CurrentSpeed * Time.deltaTime);
             if (move.sqrMagnitude > 0f && _agent.isOnNavMesh) _agent.Move(move);
             Animate(move);
