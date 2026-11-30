@@ -7,9 +7,19 @@ mergeInto(LibraryManager.library, {
     var q = [];
     window.__ccKeys = q;
     var clean = function (s) { return (s || "").replace(/[|\n]/g, ""); };
-    window.addEventListener("keydown", function (e) { q.push("d|" + clean(e.key) + "|" + clean(e.code)); }, true);
-    window.addEventListener("keyup", function (e) { q.push("u|" + clean(e.key) + "|" + clean(e.code)); }, true);
-    window.addEventListener("blur", function () { q.push("b"); }, true);
+    var push = function (line) {
+      // When full, keep only a release-everything marker: the next drain starts from a clean state.
+      if (q.length >= window.__ccKeysCap) { q.length = 0; q.push("b"); }
+      q.push(line);
+    };
+    window.addEventListener("keydown", function (e) { push("d|" + clean(e.key) + "|" + clean(e.code)); }, true);
+    window.addEventListener("keyup", function (e) { push("u|" + clean(e.key) + "|" + clean(e.code)); }, true);
+    // Only the window itself losing focus (tab switch, click on the parent page) releases keys; blur events of
+    // elements inside the page (Unity's hidden input, the canvas) also reach this capture listener and are ignored.
+    window.addEventListener("blur", function (e) { if (e.target === window) q.push("b"); }, true);
+    document.addEventListener("visibilitychange", function () { if (document.hidden) q.push("b"); });
+    // Nobody drains the queue outside a level; never let it grow without bound.
+    window.__ccKeysCap = 512;
   },
 
   CC_Keys_Drain: function () {

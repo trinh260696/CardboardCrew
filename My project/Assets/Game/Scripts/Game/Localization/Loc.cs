@@ -38,8 +38,9 @@ namespace CardboardCrew.Game
         public static string Get(string key)
         {
             EnsureCurrent();
-            if (_tables.TryGetValue(_current, out var t) && t.TryGetValue(key, out var s)) return s;
-            if (_tables.TryGetValue(Fallback, out var en) && en.TryGetValue(key, out s)) return s;
+            // An empty translation counts as missing, so a half-finished file falls back to English instead of blanks.
+            if (_tables.TryGetValue(_current, out var t) && t.TryGetValue(key, out var s) && s.Length > 0) return s;
+            if (_tables.TryGetValue(Fallback, out var en) && en.TryGetValue(key, out s) && s.Length > 0) return s;
             return key;
         }
 

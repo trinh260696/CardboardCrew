@@ -114,8 +114,50 @@ namespace CardboardCrew.Tests
             Loc.UseTablesForTests(new Dictionary<string, Dictionary<string, string>>
             {
                 ["en"] = new Dictionary<string, string> { ["menu.play"] = "Play", ["hud.items"] = "Items {0}/{1}", ["only.en"] = "English only" },
-                ["vi"] = new Dictionary<string, string> { ["menu.play"] = "Chơi", ["hud.items"] = "Vật phẩm {0}/{1}" },
+                ["vi"] = new Dictionary<string, string> { ["menu.play"] = "Chơi", ["hud.items"] = "Vật phẩm {0}/{1}", ["only.en"] = "" },
             });
+        }
+
+        [Test]
+        public void Get_EmptyTranslation_FallsBackToEnglish()
+        {
+            UseTables();
+            Loc.Apply("vi");
+            Assert.AreEqual("English only", Loc.Get("only.en"));
+        }
+
+        [Test]
+        public void SaveReload_RepicksLanguage_FromALateCloudChoice()
+        {
+            UseTables();
+            string saved = "";
+            Loc.SavedChoiceSource = () => saved;
+            Loc.LocaleSource = () => null;
+            Loc.Refresh();
+            Assert.AreEqual("en", Loc.Current);
+            saved = "vi"; // the late cloud save brought the player's choice
+            Platform.Use(new LocalPlatform { Store = new MemKv() }); // never read or write real PlayerPrefs
+            bool paused = AudioListener.pause;
+            try
+            {
+                SaveService.Reload();
+                Assert.AreEqual("vi", Loc.Current);
+            }
+            finally
+            {
+                AudioListener.pause = paused;
+                Platform.ResetForTests();
+                SaveService.ResetForTests();
+            }
+        }
+
+        sealed class MemKv : IKeyValueStore
+        {
+            readonly Dictionary<string, string> _d = new Dictionary<string, string>();
+            public bool HasKey(string k) => _d.ContainsKey(k);
+            public string GetString(string k, string fallback) => _d.TryGetValue(k, out var v) ? v : fallback;
+            public void SetString(string k, string v) => _d[k] = v;
+            public void DeleteKey(string k) => _d.Remove(k);
         }
 
         [Test]

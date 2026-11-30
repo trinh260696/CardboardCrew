@@ -343,11 +343,19 @@ namespace CardboardCrew.EditorTools
         public const string UiFontPath = "Assets/Game/Fonts/Roboto-Bold.ttf";
         public const string EnglishTextPath = "Assets/Game/Resources/Localization/en.txt";
 
-        public static Font UiFont() => AssetDatabase.LoadAssetAtPath<Font>(UiFontPath);
+        public static Font UiFont()
+        {
+            var font = AssetDatabase.LoadAssetAtPath<Font>(UiFontPath);
+            if (font == null) throw new System.InvalidOperationException("UI font missing or not imported: " + UiFontPath);
+            return font;
+        }
 
         /// <summary>English text for a key (what the scene shows before the runtime picks a language).</summary>
-        public static string English(string key) =>
-            LocalizationTable.Parse(File.ReadAllText(EnglishTextPath)).TryGetValue(key, out var s) ? s : key;
+        public static string English(string key)
+        {
+            if (LocalizationTable.Parse(File.ReadAllText(EnglishTextPath)).TryGetValue(key, out var s)) return s;
+            throw new System.ArgumentException($"Text key '{key}' is not in {EnglishTextPath}");
+        }
 
         public static string EnglishFormat(string key, params object[] args) =>
             string.Format(System.Globalization.CultureInfo.InvariantCulture, English(key), args);

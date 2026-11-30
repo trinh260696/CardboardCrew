@@ -3,23 +3,33 @@ namespace CardboardCrew.Core
     /// <summary>
     /// Rebuilds the held state of the movement keys (WASD + arrows) from raw browser key events, so movement survives
     /// keyboard tools that rewrite keystrokes (Vietnamese UniKey/EVKey in Telex mode, and similar input tools).
-    /// Such a tool swallows the real keydown and injects a character with no physical code ("ư" for W, "đ"/"d" for
-    /// held D, Backspace between repeats) followed by a fake keyup. Rules:
-    /// a key goes down on a real keydown (by physical code) or on an injected character that maps to it;
-    /// it goes up only on a keyup that carries its real physical code (fake keyups have no code) or on Clear (blur).
+    /// Recorded with UniKey: holding W arrives as one injected "ư" (no physical code) plus an instant fake keyup, with no
+    /// repeats; a held D repeats as Backspace + injected "đ"/"d". Only the final keyup carries the real physical code.
+    /// Rules: a key goes down on a real keydown (by physical code) or on an injected "ư"/"đ" (the characters a Telex tool
+    /// makes from a W / D press); it goes up only on a real keyup with its physical code, or on Clear (window blur).
+    /// Injected plain letters are ignored: a tool can send them on its own (e.g. when undoing a conversion), and
+    /// treating them as presses could leave the player walking forever.
     /// </summary>
     public sealed class KeyStateTracker
     {
-        const int Up = 0, Down = 1, Left = 2, Right = 3;
-        readonly bool[] _held = new bool[4];
+        // One slot per physical key, so releasing ArrowUp never cancels a W that is still held.
+        const int W = 0, S = 1, A = 2, D = 3, ArrowUp = 4, ArrowDown = 5, ArrowLeft = 6, ArrowRight = 7;
+        readonly bool[] _held = new bool[8];
 
         /// <summary>-1 (left), 0 or 1 (right).</summary>
-        public int Horizontal => (_held[Right] ? 1 : 0) - (_held[Left] ? 1 : 0);
+        public int Horizontal => (_held[D] || _held[ArrowRight] ? 1 : 0) - (_held[A] || _held[ArrowLeft] ? 1 : 0);
 
         /// <summary>-1 (down), 0 or 1 (up).</summary>
-        public int Vertical => (_held[Up] ? 1 : 0) - (_held[Down] ? 1 : 0);
+        public int Vertical => (_held[W] || _held[ArrowUp] ? 1 : 0) - (_held[S] || _held[ArrowDown] ? 1 : 0);
 
-        public bool AnyHeld => _held[Up] || _held[Down] || _held[Left] || _held[Right];
+        public bool AnyHeld
+        {
+            get
+            {
+                foreach (var h in _held) if (h) return true;
+                return false;
+            }
+        }
 
         public void Clear()
         {
@@ -35,7 +45,7 @@ namespace CardboardCrew.Core
                 if (k >= 0) _held[k] = isDown;
                 return;
             }
-            // No physical code: an injected character. Only a keydown can tell us anything; fake keyups are ignored.
+            // No physical code: an injected character. Fake keyups carry nothing; only "ư" / "đ" stand for a press.
             if (isDown)
             {
                 int k = FromInjectedKey(key);
@@ -61,24 +71,24 @@ namespace CardboardCrew.Core
         {
             switch (code)
             {
-                case "KeyW": case "ArrowUp": return Up;
-                case "KeyS": case "ArrowDown": return Down;
-                case "KeyA": case "ArrowLeft": return Left;
-                case "KeyD": case "ArrowRight": return Right;
+                case "KeyW": return W;
+                case "KeyS": return S;
+                case "KeyA": return A;
+                case "KeyD": return D;
+                case "ArrowUp": return ArrowUp;
+                case "ArrowDown": return ArrowDown;
+                case "ArrowLeft": return ArrowLeft;
+                case "ArrowRight": return ArrowRight;
                 default: return -1;
             }
         }
 
-        // Characters a Telex tool injects while a movement key is held. Vowel compositions such as "â" are
-        // deliberately not mapped: they can come from other keys and would cause phantom movement.
         static int FromInjectedKey(string key)
         {
             switch (key)
             {
-                case "w": case "W": case "ư": case "Ư": return Up;
-                case "s": case "S": return Down;
-                case "a": case "A": return Left;
-                case "d": case "D": case "đ": case "Đ": return Right;
+                case "ư": case "Ư": return W;   // Telex: W alone types "ư"
+                case "đ": case "Đ": return D;   // Telex: a second D types "đ"
                 default: return -1;
             }
         }

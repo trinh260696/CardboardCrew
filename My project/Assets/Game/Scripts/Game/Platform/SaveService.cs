@@ -67,6 +67,9 @@ namespace CardboardCrew.Game
             bool muted = Progress.Muted;
             AdService.OnMuteChanged(muted);
             if (!AdService.Busy) AudioListener.pause = muted;
+            // A late cloud save can carry the player's language, and the SDK locale is only known now.
+            try { Loc.Refresh(); }
+            catch (Exception e) { Debug.LogException(e); }
         }
 
         static bool _mutedChanged;
