@@ -199,7 +199,7 @@ namespace CardboardCrew.EditorTools
 
         public static void BuildHud()
         {
-            var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            var font = UiFont();
             var canvasGo = new GameObject("HUD");
             var canvas = canvasGo.AddComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
@@ -211,11 +211,11 @@ namespace CardboardCrew.EditorTools
             var hud = canvasGo.AddComponent<Hud>();
 
             hud.TimerText = Label(canvasGo.transform, "Timer", font, 64, new Vector2(0.5f, 1f), new Vector2(0, -60), "02:00");
-            hud.ItemsText = Label(canvasGo.transform, "Items", font, 40, new Vector2(0f, 1f), new Vector2(220, -50), "Vật phẩm 0/12");
-            hud.NpcText = Label(canvasGo.transform, "Npcs", font, 40, new Vector2(0f, 1f), new Vector2(220, -105), "NPC còn: 4");
+            hud.ItemsText = Label(canvasGo.transform, "Items", font, 40, new Vector2(0f, 1f), new Vector2(220, -50), EnglishFormat(L.HudItems, 0, 12));
+            hud.NpcText = Label(canvasGo.transform, "Npcs", font, 40, new Vector2(0f, 1f), new Vector2(220, -105), EnglishFormat(L.HudNpcs, 4));
 
-            hud.BoxButton = ButtonWidget(canvasGo.transform, "BoxButton", font, "Hộp giấy", new Vector2(1f, 0f), new Vector2(-170, 150), new Vector2(240, 120));
-            hud.HideButton = ButtonWidget(canvasGo.transform, "HideButton", font, "Nấp", new Vector2(1f, 0f), new Vector2(-170, 300), new Vector2(240, 110));
+            hud.BoxButton = Localize(ButtonWidget(canvasGo.transform, "BoxButton", font, "", new Vector2(1f, 0f), new Vector2(-170, 150), new Vector2(240, 120)), L.HudBox);
+            hud.HideButton = Localize(ButtonWidget(canvasGo.transform, "HideButton", font, "", new Vector2(1f, 0f), new Vector2(-170, 300), new Vector2(240, 110)), L.HudHide);
 
             var stickBase = Panel(canvasGo.transform, "Joystick", new Color(1, 1, 1, 0.15f), new Vector2(0f, 0f), new Vector2(200, 200), new Vector2(260, 260));
             var knob = Panel(stickBase.transform, "Knob", new Color(1, 1, 1, 0.55f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(110, 110));
@@ -239,18 +239,18 @@ namespace CardboardCrew.EditorTools
             panelRt.anchorMin = Vector2.zero;
             panelRt.anchorMax = Vector2.one;
             panelRt.offsetMin = panelRt.offsetMax = Vector2.zero;
-            Label(panel.transform, "Title", font, 80, new Vector2(0.5f, 0.5f), new Vector2(0, 150), "TẠM DỪNG");
-            pause.ResumeButton = ButtonWidget(panel.transform, "Resume", font, "Tiếp tục", new Vector2(0.5f, 0.5f), new Vector2(0, 10), new Vector2(360, 110));
-            pause.MenuButton = ButtonWidget(panel.transform, "Menu", font, "Về menu", new Vector2(0.5f, 0.5f), new Vector2(0, -130), new Vector2(360, 110));
+            Localize(Label(panel.transform, "Title", font, 80, new Vector2(0.5f, 0.5f), new Vector2(0, 150), ""), L.PauseTitle);
+            pause.ResumeButton = Localize(ButtonWidget(panel.transform, "Resume", font, "", new Vector2(0.5f, 0.5f), new Vector2(0, 10), new Vector2(360, 110)), L.PauseResume);
+            pause.MenuButton = Localize(ButtonWidget(panel.transform, "Menu", font, "", new Vector2(0.5f, 0.5f), new Vector2(0, -130), new Vector2(360, 110)), L.PauseMenu);
             pause.Panel = panel;
             panel.SetActive(false);
 
             var result = canvasGo.AddComponent<ResultPanel>();
             var end = Panel(t, "ResultPanel", new Color(0, 0, 0, 0.7f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(800, 560));
-            result.Title = Label(end.transform, "Title", font, 90, new Vector2(0.5f, 0.5f), new Vector2(0, 180), "THẮNG!");
-            result.NextButton = ButtonWidget(end.transform, "Next", font, "Tiếp", new Vector2(0.5f, 0.5f), new Vector2(0, 40), new Vector2(360, 110));
-            result.RetryButton = ButtonWidget(end.transform, "Retry", font, "Chơi lại", new Vector2(0.5f, 0.5f), new Vector2(0, -90), new Vector2(360, 110));
-            result.MenuButton = ButtonWidget(end.transform, "Menu", font, "Menu", new Vector2(0.5f, 0.5f), new Vector2(0, -220), new Vector2(360, 110));
+            result.Title = Label(end.transform, "Title", font, 90, new Vector2(0.5f, 0.5f), new Vector2(0, 180), English(L.ResultWin));
+            result.NextButton = Localize(ButtonWidget(end.transform, "Next", font, "", new Vector2(0.5f, 0.5f), new Vector2(0, 40), new Vector2(360, 110)), L.ResultNext);
+            result.RetryButton = Localize(ButtonWidget(end.transform, "Retry", font, "", new Vector2(0.5f, 0.5f), new Vector2(0, -90), new Vector2(360, 110)), L.ResultRetry);
+            result.MenuButton = Localize(ButtonWidget(end.transform, "Menu", font, "", new Vector2(0.5f, 0.5f), new Vector2(0, -220), new Vector2(360, 110)), L.ResultMenu);
             result.Panel = end;
             end.SetActive(false);
         }
@@ -272,7 +272,7 @@ namespace CardboardCrew.EditorTools
             bar.Captions = new Text[count];
             for (int i = 0; i < count; i++)
             {
-                var b = ButtonWidget(barGo.transform, "Booster_" + BoosterCatalog.RewardedKinds[i], font, BoosterBar.Labels[i], new Vector2(0f, 0.5f),
+                var b = ButtonWidget(barGo.transform, "Booster_" + BoosterCatalog.RewardedKinds[i], font, English(L.Booster(BoosterCatalog.RewardedKinds[i])), new Vector2(0f, 0.5f),
                     new Vector2(w * 0.5f + i * (w + gap), 0), new Vector2(w, 110));
                 var label = b.GetComponentInChildren<Text>();
                 label.fontSize = 26;
@@ -329,6 +329,30 @@ namespace CardboardCrew.EditorTools
             label.color = new Color(0.2f, 0.15f, 0.1f);
             Object.DestroyImmediate(label.GetComponent<Outline>());
             return b;
+        }
+
+        // ---- text and font ----------------------------------------------------------------------------------------
+
+        /// <summary>UI font with full Vietnamese (and Latin) coverage; the built-in LegacyRuntime font has none on the web.</summary>
+        public const string UiFontPath = "Assets/Game/Fonts/Roboto-Bold.ttf";
+        public const string EnglishTextPath = "Assets/Game/Resources/Localization/en.txt";
+
+        public static Font UiFont() => AssetDatabase.LoadAssetAtPath<Font>(UiFontPath);
+
+        /// <summary>English text for a key (what the scene shows before the runtime picks a language).</summary>
+        public static string English(string key) =>
+            LocalizationTable.Parse(File.ReadAllText(EnglishTextPath)).TryGetValue(key, out var s) ? s : key;
+
+        public static string EnglishFormat(string key, params object[] args) =>
+            string.Format(System.Globalization.CultureInfo.InvariantCulture, English(key), args);
+
+        /// <summary>Gives a label (or a button's label) a fixed text key: English in the scene, then the current language at runtime.</summary>
+        public static T Localize<T>(T target, string key) where T : Component
+        {
+            var text = target as Text ?? target.GetComponentInChildren<Text>(true);
+            text.text = English(key);
+            text.gameObject.AddComponent<LocalizedText>().Key = key;
+            return target;
         }
 
         // ---- project plumbing -----------------------------------------------------------------------------------

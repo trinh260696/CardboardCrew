@@ -44,7 +44,7 @@ namespace CardboardCrew.Game
             if (Panel == null) return;
             Panel.SetActive(true);
             AudioService.Play(won ? AudioEvent.Win : AudioEvent.Lose);
-            if (Title != null) Title.text = won ? "THẮNG!" : "THUA!";
+            if (Title != null) Title.text = Loc.Get(won ? L.ResultWin : L.ResultLose);
             if (NextButton != null) NextButton.gameObject.SetActive(won && GameFlow.HasNext);
             if (RetryButton != null) RetryButton.gameObject.SetActive(true);
         }

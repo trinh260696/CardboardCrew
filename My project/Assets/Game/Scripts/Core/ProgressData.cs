@@ -12,6 +12,8 @@ namespace CardboardCrew.Core
         public int HighestUnlockedLevel = 0;
         public bool TutorialSeen;
         public bool Muted;
+        /// <summary>Language the player picked in the menu (e.g. "vi"); empty = automatic from the locale.</summary>
+        public string Language = "";
 
         public string ToJson() => JsonUtility.ToJson(this);
 

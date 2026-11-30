@@ -1,0 +1,44 @@
+# Cardboard Crew - English (default language and fallback for any missing text).
+# Format: one "key = text" per line. Lines starting with # are comments. Write \n for a line break.
+# {0}, {1} are filled in by the game (numbers); keep them in every translation.
+# To add a language: copy this file to <code>.txt (e.g. fr.txt, es.txt), translate the text after "=",
+# and keep the keys unchanged. The code is the first part of the browser locale (fr-FR -> fr).
+
+language.name = English
+loading = Loading…
+
+menu.play = Play
+menu.sound_on = Sound: On
+menu.sound_off = Sound: Off
+
+hud.items = Items {0}/{1}
+hud.npcs = Crew left: {0}
+hud.box = Box
+hud.hide = Hide
+
+pause.title = PAUSED
+pause.resume = Resume
+pause.menu = Main menu
+
+result.win = YOU WIN!
+result.lose = YOU LOSE!
+result.next = Next
+result.retry = Retry
+result.menu = Menu
+
+booster.watch_ad = + AD
+booster.ads_unavailable = Ads unavailable
+
+booster.SpeedBoost = Speed
+booster.TimeFreeze = Freeze
+booster.TrapClamp = Clamp
+booster.TrapBat = Bat
+booster.TrapBow = Bow
+booster.TrapGarlic = Garlic
+booster.TrapOctopus = Octopus
+booster.MapReveal = Map
+booster.Turtle = Turtle
+booster.Bomb = Bomb
+booster.Wand = Wand
+booster.PoisonSmoke = Poison
+booster.Food = Food

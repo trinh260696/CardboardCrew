@@ -88,6 +88,7 @@ namespace CardboardCrew.Game
                 p.Unlock(c.HighestUnlockedLevel);
                 p.TutorialSeen |= c.TutorialSeen;
                 if (!_mutedChanged) p.Muted = c.Muted;
+                if (string.IsNullOrEmpty(p.Language)) p.Language = c.Language ?? "";
                 return p.ToJson();
             }
             if (key == BoostersKey)

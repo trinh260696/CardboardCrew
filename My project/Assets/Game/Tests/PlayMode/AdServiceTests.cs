@@ -375,7 +375,7 @@ namespace CardboardCrew.Tests.PlayMode
             for (int i = 0; i < n; i++) Assert.IsFalse(bar.Buttons[i].interactable, "button " + i + " still clickable");
             Assert.IsNotNull(bar.AdblockNotice);
             Assert.IsTrue(bar.AdblockNotice.gameObject.activeInHierarchy);
-            Assert.AreEqual("Quảng cáo không khả dụng", bar.AdblockNotice.text);
+            Assert.AreEqual(Loc.Get(L.BoosterAdsUnavailable), bar.AdblockNotice.text);
         }
     }
 }

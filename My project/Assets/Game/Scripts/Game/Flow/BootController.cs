@@ -36,6 +36,7 @@ namespace CardboardCrew.Game
             _routed = true;
             CancelInvoke();
             SaveService.Load();
+            Loc.Refresh(); // the saved choice and the platform locale are both known now
             AudioListener.pause = SaveService.Progress.Muted;
             if (!forceMenu && !SaveService.Progress.TutorialSeen) GameFlow.StartLevel(0);
             else GameFlow.GoToMenu();

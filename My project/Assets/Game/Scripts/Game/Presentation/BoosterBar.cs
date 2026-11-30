@@ -5,14 +5,13 @@ using UnityEngine.UI;
 namespace CardboardCrew.Game
 {
     /// <summary>
-    /// Bottom-center booster row: eight rewarded-booster buttons (count, or "+ QC" when empty = watch an ad) and one
+    /// Bottom-center booster row: eight rewarded-booster buttons (count, or "+ AD" when empty = watch an ad) and one
     /// pickup slot button. Refreshes only when the inventory changes.
     /// </summary>
     public sealed class BoosterBar : MonoBehaviour
     {
-        public static readonly string[] Labels = { "Nhanh", "Băng", "Kẹp", "Dơi", "Cung", "Tỏi", "Bạch tuộc", "Bản đồ" };
-        public const string AdCaption = "+ QC";
-        public const string AdblockMessage = "Quảng cáo không khả dụng";
+        /// <summary>Display name of a booster in the current language.</summary>
+        public static string Name(BoosterKind kind) => Loc.Get(L.Booster(kind));
 
         public Button[] Buttons;
         public Text[] Captions;
@@ -70,9 +69,9 @@ namespace CardboardCrew.Game
             for (int i = 0; Captions != null && i < Captions.Length && i < kinds.Count; i++)
             {
                 int n = _inv.Count(kinds[i]);
-                Captions[i].text = Labels[i] + "\n" + (n > 0 ? n.ToString() : adblock ? "-" : AdCaption);
+                Captions[i].text = Name(kinds[i]) + "\n" + (n > 0 ? n.ToString() : adblock ? "-" : Loc.Get(L.BoosterWatchAd));
             }
-            if (SlotCaption != null) SlotCaption.text = _inv.Slot.HasValue ? SlotName(_inv.Slot.Value) : string.Empty;
+            if (SlotCaption != null) SlotCaption.text = _inv.Slot.HasValue ? Name(_inv.Slot.Value) : string.Empty;
             if (SlotImage != null) SlotImage.color = new Color(1f, 1f, 1f, _inv.Slot.HasValue ? 1f : 0.35f);
         }
 
@@ -99,20 +98,8 @@ namespace CardboardCrew.Game
                 AdblockNotice = t;
             }
             if (AdblockNotice == null) return;
-            AdblockNotice.text = AdblockMessage;
+            AdblockNotice.text = Loc.Get(L.BoosterAdsUnavailable);
             AdblockNotice.gameObject.SetActive(show);
-        }
-
-        static string SlotName(BoosterKind k)
-        {
-            switch (k)
-            {
-                case BoosterKind.Bomb: return "Bom";
-                case BoosterKind.Wand: return "Gậy";
-                case BoosterKind.PoisonSmoke: return "Khói độc";
-                case BoosterKind.Food: return "Thức ăn";
-                default: return k.ToString();
-            }
         }
     }
 }

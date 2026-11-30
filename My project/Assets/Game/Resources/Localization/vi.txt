@@ -1,0 +1,43 @@
+# Cardboard Crew - Tiếng Việt.
+# Định dạng: mỗi dòng "khóa = chữ". Dòng bắt đầu bằng # là ghi chú. Viết \n để xuống dòng.
+# {0}, {1} là số do game điền vào - giữ nguyên trong bản dịch.
+# Chỉ sửa phần chữ sau dấu "=", không đổi khóa. Thiếu dòng nào thì game dùng tiếng Anh cho dòng đó.
+
+language.name = Tiếng Việt
+loading = Đang tải…
+
+menu.play = Chơi
+menu.sound_on = Âm thanh: Bật
+menu.sound_off = Âm thanh: Tắt
+
+hud.items = Vật phẩm {0}/{1}
+hud.npcs = NPC còn: {0}
+hud.box = Hộp giấy
+hud.hide = Nấp
+
+pause.title = TẠM DỪNG
+pause.resume = Tiếp tục
+pause.menu = Về menu
+
+result.win = THẮNG!
+result.lose = THUA!
+result.next = Tiếp
+result.retry = Chơi lại
+result.menu = Menu
+
+booster.watch_ad = + QC
+booster.ads_unavailable = Quảng cáo không khả dụng
+
+booster.SpeedBoost = Nhanh
+booster.TimeFreeze = Băng
+booster.TrapClamp = Kẹp
+booster.TrapBat = Dơi
+booster.TrapBow = Cung
+booster.TrapGarlic = Tỏi
+booster.TrapOctopus = Bạch tuộc
+booster.MapReveal = Bản đồ
+booster.Turtle = Rùa
+booster.Bomb = Bom
+booster.Wand = Gậy
+booster.PoisonSmoke = Khói độc
+booster.Food = Thức ăn

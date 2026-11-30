@@ -3,13 +3,16 @@ using UnityEngine.UI;
 
 namespace CardboardCrew.Game
 {
-    /// <summary>Menu scene: play, level select grid (locked above the highest unlocked level) and the sound toggle. No ads here.</summary>
+    /// <summary>Menu scene: play, level select grid (locked above the highest unlocked level), sound toggle and language switch. No ads here.</summary>
     public sealed class MenuController : MonoBehaviour
     {
         public LevelCatalog Catalog;
         public Button PlayButton;
         public Button SoundButton;
         public Text SoundLabel;
+        /// <summary>Cycles through the shipped languages; its label shows the current language's own name.</summary>
+        public Button LanguageButton;
+        public Text LanguageLabel;
         public RectTransform LevelGrid;
         public Button LevelButtonTemplate;
 
@@ -20,8 +23,18 @@ namespace CardboardCrew.Game
             AudioListener.pause = SaveService.Progress.Muted;
             if (PlayButton != null) PlayButton.onClick.AddListener(() => GameFlow.StartLevel(GameFlow.PlayableLevel()));
             if (SoundButton != null) SoundButton.onClick.AddListener(ToggleSound);
+            if (LanguageButton != null) LanguageButton.onClick.AddListener(Loc.Next);
+            Loc.Changed += RefreshTexts;
             BuildGrid();
+            RefreshTexts();
+        }
+
+        void OnDestroy() => Loc.Changed -= RefreshTexts;
+
+        void RefreshTexts()
+        {
             RefreshSound();
+            if (LanguageLabel != null) LanguageLabel.text = Loc.Get(L.LanguageName);
         }
 
         void BuildGrid()
@@ -57,7 +70,7 @@ namespace CardboardCrew.Game
 
         void RefreshSound()
         {
-            if (SoundLabel != null) SoundLabel.text = SaveService.Progress.Muted ? "Âm thanh: Tắt" : "Âm thanh: Bật";
+            if (SoundLabel != null) SoundLabel.text = Loc.Get(SaveService.Progress.Muted ? L.MenuSoundOff : L.MenuSoundOn);
         }
     }
 }

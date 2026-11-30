@@ -20,6 +20,7 @@ namespace CardboardCrew.Game
         PlayerController _player;
         Hideable _playerBody;
         Image _boxImage;
+        int _shownItems = -1, _shownTarget = -1, _shownNpcs = -1;
 
         void Start()
         {
@@ -41,8 +42,16 @@ namespace CardboardCrew.Game
             var rules = match.Rules;
             int seconds = Mathf.CeilToInt(rules.TimeLeft);
             if (TimerText != null) TimerText.text = $"{seconds / 60:00}:{seconds % 60:00}";
-            if (ItemsText != null) ItemsText.text = $"Vật phẩm {rules.Collected}/{rules.TargetItems}";
-            if (NpcText != null) NpcText.text = $"NPC còn: {CountLiveNpcs()}";
+            int npcs = CountLiveNpcs();
+            // Rebuilt only when a number changes, not every frame.
+            if (rules.Collected != _shownItems || rules.TargetItems != _shownTarget || npcs != _shownNpcs)
+            {
+                _shownItems = rules.Collected;
+                _shownTarget = rules.TargetItems;
+                _shownNpcs = npcs;
+                if (ItemsText != null) ItemsText.text = Loc.Format(L.HudItems, rules.Collected, rules.TargetItems);
+                if (NpcText != null) NpcText.text = Loc.Format(L.HudNpcs, npcs);
+            }
             if (HideButton != null && _player != null) HideButton.gameObject.SetActive(_player.CanHide);
             if (_boxImage != null && _playerBody != null) _boxImage.color = _playerBody.UnderBox ? BoxOnColor : BoxOffColor;
         }

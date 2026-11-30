@@ -78,10 +78,10 @@ namespace CardboardCrew.EditorTools
         static void BuildBoot(LevelCatalog catalog)
         {
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            var font = LevelSceneKit.UiFont();
             AddCameraAndEvents();
             var canvas = NewCanvas("Canvas", font);
-            LevelSceneKit.Label(canvas.transform, "Loading", font, 64, new Vector2(0.5f, 0.5f), Vector2.zero, "Đang tải…");
+            LevelSceneKit.Localize(LevelSceneKit.Label(canvas.transform, "Loading", font, 64, new Vector2(0.5f, 0.5f), Vector2.zero, ""), L.Loading);
             new GameObject("Boot").AddComponent<BootController>().Catalog = catalog;
             EditorSceneManager.SaveScene(scene, BootPath);
         }
@@ -89,7 +89,7 @@ namespace CardboardCrew.EditorTools
         static void BuildMenu(LevelCatalog catalog)
         {
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            var font = LevelSceneKit.UiFont();
             AddCameraAndEvents();
             var canvas = NewCanvas("Canvas", font);
             var t = canvas.transform;
@@ -97,7 +97,7 @@ namespace CardboardCrew.EditorTools
             menu.Catalog = catalog;
 
             LevelSceneKit.Label(t, "Title", font, 110, new Vector2(0.5f, 1f), new Vector2(0, -150), "Cardboard Crew");
-            menu.PlayButton = LevelSceneKit.ButtonWidget(t, "PlayButton", font, "Chơi", new Vector2(0.5f, 0.5f), new Vector2(0, 150), new Vector2(420, 130));
+            menu.PlayButton = LevelSceneKit.Localize(LevelSceneKit.ButtonWidget(t, "PlayButton", font, "", new Vector2(0.5f, 0.5f), new Vector2(0, 150), new Vector2(420, 130)), L.MenuPlay);
 
             var grid = LevelSceneKit.Panel(t, "LevelGrid", new Color(0, 0, 0, 0.25f), new Vector2(0.5f, 0.5f), new Vector2(0, -120), new Vector2(900, 320));
             var layout = grid.AddComponent<GridLayoutGroup>();
@@ -120,9 +120,14 @@ namespace CardboardCrew.EditorTools
             template.gameObject.SetActive(false);
             menu.LevelButtonTemplate = template;
 
-            menu.SoundButton = LevelSceneKit.ButtonWidget(t, "SoundButton", font, "Âm thanh: Bật", new Vector2(0.5f, 0f), new Vector2(0, 110), new Vector2(480, 110));
+            menu.SoundButton = LevelSceneKit.ButtonWidget(t, "SoundButton", font, LevelSceneKit.English(L.MenuSoundOn), new Vector2(0.5f, 0f), new Vector2(0, 110), new Vector2(480, 110));
             menu.SoundLabel = menu.SoundButton.GetComponentInChildren<Text>();
             menu.SoundLabel.rectTransform.sizeDelta = new Vector2(460, 80);
+
+            // Language switch (top-right): cycles through the shipped languages, labelled with the current one's own name.
+            menu.LanguageButton = LevelSceneKit.ButtonWidget(t, "LanguageButton", font, LevelSceneKit.English(L.LanguageName), new Vector2(1f, 1f), new Vector2(-200, -80), new Vector2(320, 100));
+            menu.LanguageLabel = menu.LanguageButton.GetComponentInChildren<Text>();
+            menu.LanguageLabel.rectTransform.sizeDelta = new Vector2(300, 80);
 
             EditorSceneManager.SaveScene(scene, MenuPath);
         }
