@@ -402,7 +402,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 902e1afdbffe43440891449cf680d688, type: 3}
   m_Name: 
   m_EditorClassIdentifier: CardboardCrew.Game::CardboardCrew.Game.ItemPointers
-  ArrowSprite: {fileID: 21300000, guid: de8408d4496358f4bb62762000db92ad, type: 3}
+  ArrowSprite: {fileID: 21300000, guid: db2315f25a2d50a4bb15955387e8732d, type: 3}
 --- !u!114 &1827374464397075863
 MonoBehaviour:
   m_ObjectHideFlags: 0

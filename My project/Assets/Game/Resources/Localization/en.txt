@@ -31,7 +31,6 @@ result.retry = Retry
 result.menu = Menu
 result.coming_soon = More levels coming soon!
 
-booster.watch_ad = + AD
 booster.ads_unavailable = Ads unavailable
 
 booster.SpeedBoost = Speed

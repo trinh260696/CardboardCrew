@@ -16,16 +16,24 @@ namespace CardboardCrew.Game
         public GameObject Joystick;
         public Color BoxOnColor = new Color(1f, 0.8f, 0.3f);
         public Color BoxOffColor = Color.white;
+        /// <summary>Seconds left at (and below) which the timer warns.</summary>
+        public const int WarningSeconds = 10;
+        public GameObject WarningIcon;
+        public Color WarningColor = new Color(1f, 0.25f, 0.2f);
 
         PlayerController _player;
         Hideable _playerBody;
         Image _boxImage;
+        Color _timerColor = Color.white;
+        bool _warned;
         int _shownItems = -1, _shownTarget = -1, _shownNpcs = -1;
 
         void Start()
         {
             _player = FindAnyObjectByType<PlayerController>();
             if (_player != null) _playerBody = _player.GetComponent<Hideable>();
+            if (TimerText != null) _timerColor = TimerText.color;
+            if (WarningIcon != null) WarningIcon.SetActive(false);
             if (BoxButton != null)
             {
                 BoxButton.onClick.AddListener(() => { if (_player != null) _player.ToggleBox(); });
@@ -42,6 +50,7 @@ namespace CardboardCrew.Game
             var rules = match.Rules;
             int seconds = Mathf.CeilToInt(rules.TimeLeft);
             if (TimerText != null) TimerText.text = $"{seconds / 60:00}:{seconds % 60:00}";
+            UpdateWarning(seconds);
             int npcs = CountLiveNpcs();
             // Rebuilt only when a number changes, not every frame.
             if (rules.Collected != _shownItems || rules.TargetItems != _shownTarget || npcs != _shownNpcs)
@@ -54,6 +63,16 @@ namespace CardboardCrew.Game
             }
             if (HideButton != null && _player != null) HideButton.gameObject.SetActive(_player.CanHide);
             if (_boxImage != null && _playerBody != null) _boxImage.color = _playerBody.UnderBox ? BoxOnColor : BoxOffColor;
+        }
+
+        void UpdateWarning(int seconds)
+        {
+            bool warn = seconds > 0 && seconds <= WarningSeconds;
+            if (WarningIcon != null) WarningIcon.SetActive(warn);
+            if (TimerText != null)
+                TimerText.color = warn && Mathf.FloorToInt(Time.unscaledTime * 4f) % 2 == 0 ? WarningColor : _timerColor;
+            if (warn && !_warned) AudioService.Play(AudioEvent.TimeWarning);
+            if (warn) _warned = true;
         }
 
         static int CountLiveNpcs()

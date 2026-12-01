@@ -64,7 +64,7 @@ namespace CardboardCrew.Game
                 if (dir.sqrMagnitude < 1e-6f) dir = Vector3.forward;
                 dir.Normalize();
                 arrow.position = transform.position + dir * Radius + Vector3.up * 0.06f;
-                arrow.rotation = Quaternion.Euler(0f, Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg, 0f) * Quaternion.Euler(90f, 0f, 0f);
+                arrow.rotation = Quaternion.Euler(0f, Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg, 0f) * Quaternion.Euler(90f, 0f, 0f) * Quaternion.Euler(0f, 0f, 90f); // the skin arrow points right (+x); lay it flat with its tip along the direction
             }
         }
 

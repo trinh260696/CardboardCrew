@@ -5,7 +5,7 @@ using UnityEngine.UI;
 namespace CardboardCrew.Game
 {
     /// <summary>
-    /// Bottom-center booster row: eight rewarded-booster buttons (count, or "+ AD" when empty = watch an ad) and one
+    /// Bottom-center booster row: eight rewarded-booster buttons (count, or an ad badge when empty = watch an ad) and one
     /// pickup slot button. Refreshes only when the inventory changes.
     /// </summary>
     public sealed class BoosterBar : MonoBehaviour
@@ -15,6 +15,8 @@ namespace CardboardCrew.Game
 
         public Button[] Buttons;
         public Text[] Captions;
+        /// <summary>Optional badges parallel to <see cref="Buttons"/>; shown while a booster is out of stock and an ad can refill it.</summary>
+        public GameObject[] AdIcons;
         public Button SlotButton;
         public Text SlotCaption;
         public Image SlotImage;
@@ -69,7 +71,8 @@ namespace CardboardCrew.Game
             for (int i = 0; Captions != null && i < Captions.Length && i < kinds.Count; i++)
             {
                 int n = _inv.Count(kinds[i]);
-                Captions[i].text = Name(kinds[i]) + "\n" + (n > 0 ? n.ToString() : adblock ? "-" : Loc.Get(L.BoosterWatchAd));
+                Captions[i].text = Name(kinds[i]) + (n > 0 ? "\n" + n : adblock ? "\n-" : "");
+                if (AdIcons != null && i < AdIcons.Length && AdIcons[i] != null) AdIcons[i].SetActive(n == 0 && !adblock);
             }
             if (SlotCaption != null) SlotCaption.text = _inv.Slot.HasValue ? Name(_inv.Slot.Value) : string.Empty;
             if (SlotImage != null) SlotImage.color = new Color(1f, 1f, 1f, _inv.Slot.HasValue ? 1f : 0.35f);

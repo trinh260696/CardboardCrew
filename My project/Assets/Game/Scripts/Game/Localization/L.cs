@@ -35,7 +35,6 @@ namespace CardboardCrew.Game
         public const string ResultMenu = "result.menu";
         public const string ResultComingSoon = "result.coming_soon";
 
-        public const string BoosterWatchAd = "booster.watch_ad";
         public const string BoosterAdsUnavailable = "booster.ads_unavailable";
 
         /// <summary>Display name key of a booster, e.g. "booster.SpeedBoost".</summary>

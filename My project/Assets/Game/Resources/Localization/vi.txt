@@ -30,7 +30,6 @@ result.retry = Chơi lại
 result.menu = Menu
 result.coming_soon = Sắp có màn mới!
 
-booster.watch_ad = + QC
 booster.ads_unavailable = Quảng cáo không khả dụng
 
 booster.SpeedBoost = Nhanh

@@ -81,7 +81,7 @@ namespace CardboardCrew.EditorTools
             root.AddComponent<PlayerController>();
             root.AddComponent<BoosterController>().Prefabs = boosterPrefabs;
             root.AddComponent<SpeedBoost>().WindSprite = sprites["wind"];
-            root.AddComponent<ItemPointers>().ArrowSprite = sprites["arrow"];
+            root.AddComponent<ItemPointers>().ArrowSprite = UiSkin.Get(UiSkin.Arrow);
             root.AddComponent<TurtleRide>();
             root.GetComponent<NavMeshAgent>().speed = PlayerController.BaseSpeed;
             return SavePrefab(root, "Player");
@@ -211,12 +211,25 @@ namespace CardboardCrew.EditorTools
             canvasGo.AddComponent<GraphicRaycaster>();
             var hud = canvasGo.AddComponent<Hud>();
 
-            hud.TimerText = Label(canvasGo.transform, "Timer", font, 64, new Vector2(0.5f, 1f), new Vector2(0, -60), "02:00");
-            hud.ItemsText = Label(canvasGo.transform, "Items", font, 40, new Vector2(0f, 1f), new Vector2(220, -50), EnglishFormat(L.HudItems, 0, 12));
-            hud.NpcText = Label(canvasGo.transform, "Npcs", font, 40, new Vector2(0f, 1f), new Vector2(220, -105), EnglishFormat(L.HudNpcs, 4));
+            // Clock (top centre) with the time to its right and the 10-second warning icon beyond it.
+            var clock = UiSkin.Get(UiSkin.Clock);
+            float clockW = 90f * clock.rect.width / clock.rect.height;
+            HudImage(canvasGo.transform, "Clock", clock, new Vector2(0.5f, 1f), new Vector2(-clockW * 0.5f - 90f, -60), 90f);
+            float textX = -90f + 20f + 100f;
+            hud.TimerText = Label(canvasGo.transform, "Timer", font, 64, new Vector2(0.5f, 1f), new Vector2(textX, -60), "02:00");
+            hud.TimerText.rectTransform.sizeDelta = new Vector2(200, 90);
+            var warning = UiSkin.Get(UiSkin.Warning);
+            float warnW = 60f * warning.rect.width / warning.rect.height;
+            hud.WarningIcon = HudImage(canvasGo.transform, "WarningIcon", warning, new Vector2(0.5f, 1f), new Vector2(textX + 100f + 20f + warnW * 0.5f, -60), 60f);
+            hud.WarningIcon.SetActive(false);
 
-            hud.BoxButton = Localize(ButtonWidget(canvasGo.transform, "BoxButton", font, "", new Vector2(1f, 0f), new Vector2(-170, 150), new Vector2(240, 120)), L.HudBox);
-            hud.HideButton = Localize(ButtonWidget(canvasGo.transform, "HideButton", font, "", new Vector2(1f, 0f), new Vector2(-170, 300), new Vector2(240, 110)), L.HudHide);
+            // Item / NPC counters in text boxes (top left), text centred in the box.
+            hud.ItemsText = HudTextBox(canvasGo.transform, "ItemsBox", UiSkin.TextBox1, font, new Vector2(190, -60), EnglishFormat(L.HudItems, 0, 12));
+            hud.NpcText = HudTextBox(canvasGo.transform, "NpcsBox", UiSkin.TextBox2, font, new Vector2(190, -160), EnglishFormat(L.HudNpcs, 4));
+
+            var blue = UiSkin.Get(UiSkin.BtnBlue);
+            hud.BoxButton = Localize(ButtonWidget(canvasGo.transform, "BoxButton", font, "", new Vector2(1f, 0f), new Vector2(-170, 150), new Vector2(240, 120), blue), L.HudBox);
+            hud.HideButton = Localize(ButtonWidget(canvasGo.transform, "HideButton", font, "", new Vector2(1f, 0f), new Vector2(-170, 300), new Vector2(240, 110), blue), L.HudHide);
 
             var stickBase = Panel(canvasGo.transform, "Joystick", new Color(1, 1, 1, 0.15f), new Vector2(0f, 0f), new Vector2(200, 200), new Vector2(260, 260));
             var knob = Panel(stickBase.transform, "Knob", new Color(1, 1, 1, 0.55f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(110, 110));
@@ -227,6 +240,36 @@ namespace CardboardCrew.EditorTools
 
             BuildBoosterBar(canvasGo.transform, font);
             BuildPauseAndResult(canvasGo, font);
+        }
+
+        /// <summary>Non-interactive HUD image: height as given, width from the sprite aspect.</summary>
+        static GameObject HudImage(Transform parent, string name, Sprite sprite, Vector2 anchor, Vector2 pos, float height)
+        {
+            var go = Panel(parent, name, Color.white, anchor, pos, new Vector2(height * sprite.rect.width / sprite.rect.height, height));
+            var image = go.GetComponent<Image>();
+            image.sprite = sprite;
+            image.preserveAspect = true;
+            image.raycastTarget = false;
+            return go;
+        }
+
+        /// <summary>Sprite text box (top-left anchored) with its label centred inside.</summary>
+        static Text HudTextBox(Transform parent, string name, string spritePath, Font font, Vector2 pos, string text)
+        {
+            var sprite = UiSkin.Get(spritePath);
+            var box = HudImage(parent, name, sprite, new Vector2(0f, 1f), pos, 80f);
+            var rt = (RectTransform)box.transform;
+            if (sprite.border != Vector4.zero)
+            {
+                rt.sizeDelta = new Vector2(300f, 80f);
+                var image = box.GetComponent<Image>();
+                image.type = Image.Type.Sliced;
+                image.preserveAspect = false;
+            }
+            var label = Label(box.transform, "Text", font, 36, new Vector2(0.5f, 0.5f), Vector2.zero, text);
+            label.rectTransform.sizeDelta = rt.sizeDelta;
+            label.raycastTarget = false;
+            return label;
         }
 
         public static void BuildPauseAndResult(GameObject canvasGo, Font font)
@@ -271,15 +314,19 @@ namespace CardboardCrew.EditorTools
             var bar = barGo.AddComponent<BoosterBar>();
             bar.Buttons = new Button[count];
             bar.Captions = new Text[count];
+            bar.AdIcons = new GameObject[count];
             for (int i = 0; i < count; i++)
             {
                 var b = ButtonWidget(barGo.transform, "Booster_" + BoosterCatalog.RewardedKinds[i], font, English(L.Booster(BoosterCatalog.RewardedKinds[i])), new Vector2(0f, 0.5f),
-                    new Vector2(w * 0.5f + i * (w + gap), 0), new Vector2(w, 110));
+                    new Vector2(w * 0.5f + i * (w + gap), 0), new Vector2(w, 110), UiSkin.Get(UiSkin.BtnBlue));
                 var label = b.GetComponentInChildren<Text>();
                 label.fontSize = label.resizeTextMaxSize = 26;
                 label.rectTransform.sizeDelta = new Vector2(w, 100);
                 bar.Buttons[i] = b;
                 bar.Captions[i] = label;
+                var ads = UiSkin.Get(UiSkin.Ads);
+                float adW = 44f * ads.rect.width / ads.rect.height;
+                bar.AdIcons[i] = HudImage(b.transform, "AdIcon", ads, new Vector2(1f, 1f), new Vector2(-adW * 0.5f, -22f), 44f);
             }
             var slot = ButtonWidget(barGo.transform, "PickupSlot", font, "", new Vector2(0f, 0.5f),
                 new Vector2(w * 0.5f + count * (w + gap), 0), new Vector2(w, 110));
