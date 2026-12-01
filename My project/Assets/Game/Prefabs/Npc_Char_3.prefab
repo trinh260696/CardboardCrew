@@ -31,7 +31,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0.43837115, y: -0, z: -0, w: 0.89879405}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 0.46700507, y: 0.46700507, z: 0.46700507}
+  m_LocalScale: {x: 0.32690355, y: 0.32690355, z: 0.32690355}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 2129146297757436718}
@@ -182,8 +182,8 @@ Transform:
   m_GameObject: {fileID: 1976857006031249527}
   serializedVersion: 2
   m_LocalRotation: {x: 0.43837115, y: -0, z: -0, w: 0.89879405}
-  m_LocalPosition: {x: 0, y: 0.6, z: 0}
-  m_LocalScale: {x: 1.2, y: 1.2, z: 1.2}
+  m_LocalPosition: {x: 0, y: 0.42000002, z: 0}
+  m_LocalScale: {x: 0.84000003, y: 0.84000003, z: 0.84000003}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 2129146297757436718}
@@ -314,7 +314,7 @@ NavMeshAgent:
   m_AutoTraverseOffMeshLink: 1
   m_AutoBraking: 1
   m_AutoRepath: 1
-  m_Height: 1.5
+  m_Height: 1.05
   m_BaseOffset: 0
   m_WalkableMask: 4294967295
   m_ObstacleAvoidanceType: 4

@@ -5,7 +5,7 @@ namespace CardboardCrew.Game
     /// <summary>Stars spinning over a stunned monster's head; shown only while the monster is stunned.</summary>
     public sealed class StunVisual : MonoBehaviour
     {
-        public const float Height = 2.2f;
+        public const float Height = CharacterSizes.StunStarsHeight;
         public Sprite StarsSprite;
         public float SpinDegreesPerSecond = 240f;
 

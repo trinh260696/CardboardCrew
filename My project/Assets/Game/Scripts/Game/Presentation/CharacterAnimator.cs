@@ -36,9 +36,25 @@ namespace CardboardCrew.Game
         /// <summary>Faces left when moving left, right when moving right; keeps the last facing when still.</summary>
         public void SetFacing(float velocityX)
         {
-            if (!Ensure() || Mathf.Abs(velocityX) < 0.01f) return;
-            _skeleton.Skeleton.ScaleX = velocityX < 0f ? -1f : 1f;
+            if (!Ensure()) return;
+            _skeleton.Skeleton.ScaleX = FacingScaleX(velocityX, ArtFacesOpposite, _skeleton.Skeleton.ScaleX);
         }
+
+        bool ArtFacesOpposite => Profile != null && Profile.ArtFacesOpposite;
+
+        /// <summary>
+        /// Skeleton ScaleX for a horizontal velocity. Player/NPC art is mirrored when moving left; art drawn facing the
+        /// other way (enemies) is mirrored when moving right. Below 0.01 m/s the current facing is kept.
+        /// </summary>
+        public static float FacingScaleX(float velocityX, bool artFacesOpposite, float current)
+        {
+            if (Mathf.Abs(velocityX) < 0.01f) return current;
+            float towardMovement = velocityX < 0f ? -1f : 1f;
+            return artFacesOpposite ? -towardMovement : towardMovement;
+        }
+
+        /// <summary>Facing before the first move: the same screen direction for every character (as if it had moved right).</summary>
+        public static float RestingScaleX(bool artFacesOpposite) => artFacesOpposite ? -1f : 1f;
 
         bool Ensure()
         {
@@ -51,6 +67,7 @@ namespace CardboardCrew.Game
                 _available = new HashSet<string>();
                 foreach (var a in _skeleton.Skeleton.Data.Animations) _available.Add(a.Name);
                 _map = Profile != null ? Profile.ToMap() : AnimationResolver.DefaultCandidates;
+                _skeleton.Skeleton.ScaleX = RestingScaleX(ArtFacesOpposite);
             }
             return true;
         }

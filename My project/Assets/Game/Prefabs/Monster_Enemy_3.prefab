@@ -31,7 +31,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0.43837115, y: -0, z: -0, w: 0.89879405}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 0.47251263, y: 0.47251263, z: 0.47251263}
+  m_LocalScale: {x: 0.33075887, y: 0.33075887, z: 0.33075887}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1512369696474787231}
@@ -209,7 +209,7 @@ NavMeshAgent:
   m_AutoTraverseOffMeshLink: 1
   m_AutoBraking: 1
   m_AutoRepath: 1
-  m_Height: 1.8
+  m_Height: 1.26
   m_BaseOffset: 0
   m_WalkableMask: 4294967295
   m_ObstacleAvoidanceType: 4

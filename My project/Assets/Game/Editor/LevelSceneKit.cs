@@ -77,7 +77,7 @@ namespace CardboardCrew.EditorTools
 
         public static GameObject PlayerPrefab(Dictionary<string, Sprite> sprites, Material mat, BoosterPrefabs boosterPrefabs)
         {
-            var root = CharacterRoot("Player", "char_1", 1.6f, sprites["box"], mat, TargetKind.Player);
+            var root = CharacterRoot("Player", "char_1", CharacterSizes.PlayerHeight, sprites["box"], mat, TargetKind.Player);
             root.AddComponent<PlayerController>();
             root.AddComponent<BoosterController>().Prefabs = boosterPrefabs;
             root.AddComponent<SpeedBoost>().WindSprite = sprites["wind"];
@@ -89,7 +89,7 @@ namespace CardboardCrew.EditorTools
 
         public static GameObject NpcPrefab(string folder, Sprite box, Material mat, NpcSkillProfile skill)
         {
-            var root = CharacterRoot("Npc_" + folder, folder, 1.5f, box, mat, TargetKind.Npc);
+            var root = CharacterRoot("Npc_" + folder, folder, CharacterSizes.NpcHeight, box, mat, TargetKind.Npc);
             root.AddComponent<NpcController>().Skill = skill;
             return SavePrefab(root, "Npc_" + folder);
         }
@@ -97,7 +97,7 @@ namespace CardboardCrew.EditorTools
         public static void Monster(string folder, int tierLevel, GameObject routesParent, Sprite stars, Vector3[] waypoints)
         {
             var tier = AssetDatabase.LoadAssetAtPath<MonsterTierProfile>($"{DataAssetGenerator.DataRoot}/Tiers/Tier{tierLevel}.asset");
-            var root = CharacterRoot("Monster_" + folder, folder, 1.8f, null, null, null);
+            var root = CharacterRoot("Monster_" + folder, folder, CharacterSizes.MonsterHeight, null, null, null);
             var mc = root.AddComponent<MonsterController>();
             // The shared prefab carries no tier: each scene instance overrides it (recorded), so rebuilding another level can never change it.
             mc.Tier = null;
@@ -152,7 +152,7 @@ namespace CardboardCrew.EditorTools
                 var body = root.AddComponent<Hideable>();
                 body.Kind = kind.Value;
                 body.BodyVisual = skeleton.gameObject;
-                var boxGo = Billboarded(root.transform, "Box", box, mat, 1.2f);
+                var boxGo = Billboarded(root.transform, "Box", box, mat, CharacterSizes.BoxHeight);
                 boxGo.SetActive(false);
                 body.BoxVisual = boxGo;
             }

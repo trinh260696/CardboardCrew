@@ -46,11 +46,17 @@ namespace CardboardCrew.EditorTools
             "Rua",
         };
 
+        /// <summary>Spine art the user drew facing the other way from the player/NPC art: every enemy.</summary>
+        public static readonly string[] ArtFacesOppositeFolders =
+        {
+            "Enemy_2", "Enemy_3", "Enemy_4", "Enemy_5", "Shark", "Snake", "Ca_sau", "Dracula", "Bach_tuoc", "Mad_King",
+        };
+
         public static void GenerateAnimationProfiles()
         {
             foreach (var folder in AnimatedCharacters)
             {
-                CreateIfMissing<AnimationProfile>($"{DataRoot}/Animation/Anim_{folder}.asset", p =>
+                var profile = CreateIfMissing<AnimationProfile>($"{DataRoot}/Animation/Anim_{folder}.asset", p =>
                 {
                     foreach (var pair in AnimationResolver.DefaultCandidates)
                     {
@@ -60,7 +66,15 @@ namespace CardboardCrew.EditorTools
                         p.Entries.Add(new AnimationProfile.Entry { Key = pair.Key, Candidates = candidates });
                     }
                 });
+                // Also applied to profiles that already exist (they predate the flag); the Inspector checkbox can override it later.
+                bool opposite = ArtFacesOppositeFolders.Contains(folder);
+                if (profile.ArtFacesOpposite != opposite)
+                {
+                    profile.ArtFacesOpposite = opposite;
+                    EditorUtility.SetDirty(profile);
+                }
             }
+            AssetDatabase.SaveAssets();
         }
 
         internal static T CreateIfMissing<T>(string path, System.Action<T> init) where T : ScriptableObject

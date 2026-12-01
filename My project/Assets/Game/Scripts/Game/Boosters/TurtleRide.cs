@@ -6,7 +6,7 @@ namespace CardboardCrew.Game
     /// <summary>Riding a turtle: x2 speed, no box or hiding, monsters that touch the rider are knocked back and stunned.</summary>
     public sealed class TurtleRide : MonoBehaviour, ISpeedModifier
     {
-        public const float BodyLift = 0.5f;
+        public const float BodyLift = CharacterSizes.TurtleBodyLift;
 
         /// <summary>Optional turtle visual (Spine) spawned under the rider's feet.</summary>
         public GameObject RidePrefab;
