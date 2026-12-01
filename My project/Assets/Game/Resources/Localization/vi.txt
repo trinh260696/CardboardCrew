@@ -9,6 +9,12 @@ loading = Đang tải…
 menu.play = Chơi
 menu.sound_on = Âm thanh: Bật
 menu.sound_off = Âm thanh: Tắt
+menu.levels = Màn chơi
+levels.title = CHỌN MÀN
+settings.title = CÀI ĐẶT
+settings.music = Nhạc
+settings.sound = Âm thanh
+tutorial.move = Di chuyển bằng WASD hoặc phím mũi tên
 
 hud.items = Vật phẩm {0}/{1}
 hud.npcs = NPC còn: {0}
@@ -24,6 +30,7 @@ result.lose = THUA!
 result.next = Tiếp
 result.retry = Chơi lại
 result.menu = Menu
+result.coming_soon = Sắp có màn mới!
 
 booster.watch_ad = + QC
 booster.ads_unavailable = Quảng cáo không khả dụng

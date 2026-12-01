@@ -324,17 +324,28 @@ namespace CardboardCrew.EditorTools
             return go;
         }
 
-        public static Button ButtonWidget(Transform parent, string name, Font font, string caption, Vector2 anchor, Vector2 pos, Vector2 size)
+        public static Button ButtonWidget(Transform parent, string name, Font font, string caption, Vector2 anchor, Vector2 pos, Vector2 size, Sprite background = null)
         {
             var go = Panel(parent, name, Color.white, anchor, pos, size);
+            var image = go.GetComponent<Image>();
+            if (background != null)
+            {
+                image.sprite = background;
+                bool sliced = background.border != Vector4.zero;
+                image.type = sliced ? Image.Type.Sliced : Image.Type.Simple;
+                image.preserveAspect = !sliced;
+            }
+            else
+            {
+                image.color = new Color(0.35f, 0.28f, 0.2f); // plain fallback, dark enough for the white caption
+            }
             var b = go.AddComponent<Button>();
             var label = Label(go.transform, "Label", font, 40, new Vector2(0.5f, 0.5f), Vector2.zero, caption);
-            label.color = new Color(0.2f, 0.15f, 0.1f);
             label.horizontalOverflow = HorizontalWrapMode.Wrap;
             label.resizeTextForBestFit = true; // long translations shrink to fit the button instead of spilling out
             label.resizeTextMinSize = 18;
             label.resizeTextMaxSize = label.fontSize;
-            Object.DestroyImmediate(label.GetComponent<Outline>());
+            label.GetComponent<Outline>().effectColor = new Color(0.1f, 0.05f, 0f, 0.9f); // white text, dark outline
             return b;
         }
 

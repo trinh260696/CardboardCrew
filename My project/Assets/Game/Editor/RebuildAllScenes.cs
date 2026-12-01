@@ -8,6 +8,7 @@ namespace CardboardCrew.EditorTools
         [MenuItem("CardboardCrew/Rebuild All Scenes")]
         public static void Run()
         {
+            UiImportSetup.Apply();
             AudioImportSetup.Apply();
             AudioCatalogBuilder.Build();
             SandboxSceneBuilder.Build();

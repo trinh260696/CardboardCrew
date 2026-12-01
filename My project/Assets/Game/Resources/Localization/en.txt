@@ -10,6 +10,12 @@ loading = Loading…
 menu.play = Play
 menu.sound_on = Sound: On
 menu.sound_off = Sound: Off
+menu.levels = Levels
+levels.title = SELECT LEVEL
+settings.title = SETTINGS
+settings.music = Music
+settings.sound = Sound
+tutorial.move = Move with WASD or the arrow keys
 
 hud.items = Items {0}/{1}
 hud.npcs = Crew left: {0}
@@ -25,6 +31,7 @@ result.lose = YOU LOSE!
 result.next = Next
 result.retry = Retry
 result.menu = Menu
+result.coming_soon = More levels coming soon!
 
 booster.watch_ad = + AD
 booster.ads_unavailable = Ads unavailable
