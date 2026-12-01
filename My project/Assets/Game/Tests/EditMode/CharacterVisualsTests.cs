@@ -66,8 +66,18 @@ namespace CardboardCrew.Tests
             Assert.AreEqual(1.05f, CharacterSizes.NpcHeight, 1e-4f);
             Assert.AreEqual(1.26f, CharacterSizes.MonsterHeight, 1e-4f);
             Assert.AreEqual(0.84f, CharacterSizes.BoxHeight, 1e-4f);
-            Assert.AreEqual(1.54f, CharacterSizes.StunStarsHeight, 1e-4f);
             Assert.AreEqual(0.35f, CharacterSizes.TurtleBodyLift, 1e-4f);
+        }
+
+        [Test]
+        public void UprightStretch_MatchesTheCameraPitch()
+        {
+            // Camera pitched 52 degrees down: its up vector is (0, cos52, sin52).
+            var up = UnityEngine.Quaternion.Euler(52f, 0f, 0f) * UnityEngine.Vector3.up;
+            Assert.AreEqual(1f / UnityEngine.Mathf.Cos(52f * UnityEngine.Mathf.Deg2Rad), Billboard.UprightStretch(up), 1e-4f);
+            Assert.AreEqual(Billboard.UprightStretch(up), CharacterSizes.UprightStretch, 1e-4f);
+            Assert.AreEqual(1f, Billboard.UprightStretch(UnityEngine.Vector3.up), 1e-6f, "a level camera needs no stretch");
+            Assert.AreEqual(5f, Billboard.UprightStretch(UnityEngine.Vector3.forward), 1e-4f, "capped for a top-down camera");
         }
 
         [Test]

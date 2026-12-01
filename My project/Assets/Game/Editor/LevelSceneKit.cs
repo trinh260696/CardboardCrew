@@ -59,17 +59,17 @@ namespace CardboardCrew.EditorTools
             v.transform.localPosition = new Vector3(0, 0.5f, 0);
         }
 
-        public static GameObject Billboarded(Transform parent, string name, Sprite sprite, Material mat, float size)
+        public static GameObject Billboarded(Transform parent, string name, Sprite sprite, Material mat, float size, bool upright = false)
         {
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);
             go.transform.localPosition = new Vector3(0, size * 0.5f, 0);
-            go.transform.rotation = Quaternion.Euler(CameraPitch, 0f, 0f);
+            go.transform.rotation = upright ? Quaternion.identity : Quaternion.Euler(CameraPitch, 0f, 0f);
             go.transform.localScale = Vector3.one * size;
             var sr = go.AddComponent<SpriteRenderer>();
             sr.sprite = sprite;
             if (mat != null) sr.sharedMaterial = mat;
-            go.AddComponent<Billboard>();
+            go.AddComponent<Billboard>().Upright = upright;
             return go;
         }
 
@@ -135,14 +135,15 @@ namespace CardboardCrew.EditorTools
             var skeleton = SkeletonAnimation.NewSkeletonAnimationGameObject(data);
             skeleton.name = "Body";
             skeleton.transform.SetParent(root.transform, false);
-            skeleton.transform.rotation = Quaternion.Euler(CameraPitch, 0f, 0f);
+            // Characters stand upright (Billboard.Upright) so they never lean back into a wall behind them.
+            skeleton.transform.rotation = Quaternion.identity;
             if (data.GetSkeletonData(true).FindAnimation("idle") != null)
             {
                 skeleton.AnimationName = "idle";
                 skeleton.loop = true;
             }
             ScaleToHeight(skeleton, height);
-            skeleton.gameObject.AddComponent<Billboard>();
+            skeleton.gameObject.AddComponent<Billboard>().Upright = true;
             root.AddComponent<CharacterVoice>().Folder = folder;
             var animator = skeleton.gameObject.AddComponent<CharacterAnimator>();
             animator.Profile = AssetDatabase.LoadAssetAtPath<AnimationProfile>($"{DataAssetGenerator.DataRoot}/Animation/Anim_{folder}.asset");
@@ -152,7 +153,7 @@ namespace CardboardCrew.EditorTools
                 var body = root.AddComponent<Hideable>();
                 body.Kind = kind.Value;
                 body.BodyVisual = skeleton.gameObject;
-                var boxGo = Billboarded(root.transform, "Box", box, mat, CharacterSizes.BoxHeight);
+                var boxGo = Billboarded(root.transform, "Box", box, mat, CharacterSizes.BoxHeight, upright: true);
                 boxGo.SetActive(false);
                 body.BoxVisual = boxGo;
             }
