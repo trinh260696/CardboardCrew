@@ -44,6 +44,7 @@ namespace CardboardCrew.Tests.PlayMode
             Time.timeScale = 1f;
             AudioListener.pause = false;
             AdService.ResetForTests();
+            MusicPlayer.ResetForTests();
             UiBlocker.DestroyForTests();
             BoosterController.ResetDefaults();
             SaveService.ResetForTests();
@@ -130,14 +131,39 @@ namespace CardboardCrew.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator AdEnd_RestoresUserMute()
+        public IEnumerator AdEnd_SoundMutedUser_ListenerResumes_MuteKept()
         {
             SaveService.Progress.SoundMuted = true;
-            AudioListener.pause = true; // the player muted the game themselves
             AdService.ShowRewarded(null);
             _manual.Start();
             _manual.Finish();
-            Assert.IsTrue(AudioListener.pause, "user mute lost after the ad");
+            Assert.IsFalse(AudioListener.pause, "mute never uses the listener");
+            Assert.IsTrue(SaveService.Progress.SoundMuted, "user mute lost after the ad");
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator MusicMutedDuringAd_ListenerResumes_MusicStaysSilent()
+        {
+            AdService.ShowRewarded(null);
+            _manual.Start();
+            Assert.IsTrue(AudioListener.pause);
+            AudioService.SetMusicMuted(true);
+            _manual.Finish();
+            Assert.IsFalse(AudioListener.pause);
+            Assert.AreEqual(0f, MusicPlayer.Volume);
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator Ad_PlayerUnmuted_ListenerPausedOnlyWhileAdRuns()
+        {
+            Assert.IsFalse(AudioListener.pause);
+            AdService.ShowRewarded(null);
+            _manual.Start();
+            Assert.IsTrue(AudioListener.pause);
+            _manual.Finish();
+            Assert.IsFalse(AudioListener.pause);
             yield return null;
         }
 
@@ -315,26 +341,25 @@ namespace CardboardCrew.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator Mute_RestoredFromRequestTime_WhenErrorAfterStart()
+        public IEnumerator Mute_ErrorAfterStart_ListenerResumes_MuteKept()
         {
             SaveService.Progress.SoundMuted = true;
-            AudioListener.pause = true;
             AdService.ShowRewarded(null);
             _manual.Start();
             _manual.Fail("late error");
-            Assert.IsTrue(AudioListener.pause);
+            Assert.IsFalse(AudioListener.pause);
+            Assert.IsTrue(SaveService.Progress.SoundMuted);
             yield return null;
         }
 
         [UnityTest]
-        public IEnumerator Mute_NotLost_WhenPlatformSwappedMidAd()
+        public IEnumerator Mute_ListenerResumes_WhenPlatformSwappedMidAd()
         {
-            SaveService.Progress.SoundMuted = true;
-            AudioListener.pause = true;
             AdService.ShowRewarded(null);
             _manual.Start();
-            Platform.Use(new ManualAdPlatform()); // fresh empty store: Muted would reload as false
-            Assert.IsTrue(AudioListener.pause, "user mute lost on platform swap");
+            Assert.IsTrue(AudioListener.pause);
+            Platform.Use(new ManualAdPlatform()); // the old platform will never answer: the ad ends as failed
+            Assert.IsFalse(AudioListener.pause, "listener stuck paused after a platform swap");
             yield return null;
         }
 

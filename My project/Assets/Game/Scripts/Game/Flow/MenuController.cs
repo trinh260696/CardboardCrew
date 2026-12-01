@@ -20,7 +20,6 @@ namespace CardboardCrew.Game
         {
             Time.timeScale = 1f;
             if (Catalog != null) GameFlow.Catalog = Catalog;
-            AudioListener.pause = SaveService.Progress.SoundMuted;
             if (PlayButton != null) PlayButton.onClick.AddListener(() => GameFlow.StartLevel(GameFlow.PlayableLevel()));
             if (SoundButton != null) SoundButton.onClick.AddListener(ToggleSound);
             if (LanguageButton != null) LanguageButton.onClick.AddListener(Loc.Next);
@@ -64,7 +63,10 @@ namespace CardboardCrew.Game
 
         void ToggleSound()
         {
-            AudioService.SetMuted(!SaveService.Progress.SoundMuted);
+            // Temporary until the Setting popup: one button flips both flags together.
+            bool mute = !SaveService.Progress.SoundMuted;
+            AudioService.SetMusicMuted(mute);
+            AudioService.SetSoundMuted(mute);
             RefreshSound();
         }
 

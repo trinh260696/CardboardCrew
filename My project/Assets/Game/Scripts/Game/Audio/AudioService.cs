@@ -6,7 +6,7 @@ namespace CardboardCrew.Game
 {
     /// <summary>
     /// Shared 2D sound playback: a pool of 8 sources, random pick among an event's clips, per-actor voice rate limit.
-    /// Missing clips are silent. Mute lives in <see cref="SaveService.Progress"/> and mirrors to AudioListener.pause.
+    /// Missing clips are silent. Music and sound mute live in <see cref="SaveService.Progress"/>; sound mute drops effects here, music mute lives in <see cref="MusicPlayer"/>.
     /// </summary>
     public static class AudioService
     {
@@ -48,16 +48,22 @@ namespace CardboardCrew.Game
             Emit(Catalog.VoicesFor(characterFolder));
         }
 
-        /// <summary>Applies and saves the player's mute choice. AdService restores it from its own cached copy after an ad.</summary>
-        public static void SetMuted(bool muted)
+        /// <summary>Applies and saves the player's music mute choice (music volume only; the listener is never touched).</summary>
+        public static void SetMusicMuted(bool muted)
         {
             SaveService.Progress.MusicMuted = muted;
-            SaveService.Progress.SoundMuted = muted;
             SaveService.NoteMusicMutedChanged();
+            SaveService.SaveProgress();
+            MusicPlayer.ApplyMute();
+        }
+
+        /// <summary>Applies and saves the player's sound-effect mute choice (effects are dropped while it is on).</summary>
+        public static void SetSoundMuted(bool muted)
+        {
+            SaveService.Progress.SoundMuted = muted;
             SaveService.NoteSoundMutedChanged();
             SaveService.SaveProgress();
-            if (AdService.Busy) AdService.OnMuteChanged(muted); // the ad restores the player's latest choice when it ends
-            else AudioListener.pause = muted;                   // during an ad AdService owns the listener
+            MusicPlayer.ApplyMute();
         }
 
         static void Emit(AudioClip[] clips)

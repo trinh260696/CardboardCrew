@@ -78,7 +78,7 @@ namespace CardboardCrew.EditorTools
                 l.TargetItems = 12;
                 l.NpcSkill = mid;
             });
-            LevelSceneKit.AudioInstaller();
+            LevelSceneKit.AudioInstaller(AudioEvent.MusicLevel);
             var match = new GameObject("Match").AddComponent<MatchController>();
             match.Level = level;
 

@@ -13,7 +13,7 @@ namespace CardboardCrew.Core
         public bool TutorialSeen;
         public bool MusicMuted;
         public bool SoundMuted;
-        /// <summary>Legacy v1 single mute flag; only read to migrate old saves, never written by the game.</summary>
+        /// <summary>Legacy v1 single mute flag; only read when Version &lt; 2 to migrate old saves, never written by the game.</summary>
         public bool Muted;
         /// <summary>Language the player picked in the menu (e.g. "vi"); empty = automatic from the locale.</summary>
         public string Language = "";

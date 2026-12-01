@@ -6,8 +6,8 @@ namespace CardboardCrew.Game
 {
     /// <summary>
     /// Runs rewarded / midgame ads with the CrazyGames rules: UI blocked and game paused from the request until the ad
-    /// finishes or errors; audio muted only once the ad really starts; reward only on finish; the player's own mute
-    /// choice is restored afterwards. Match-state guards (match not over) stay in <see cref="BoosterController"/>;
+    /// finishes or errors; audio paused only once the ad really starts; reward only on finish; the listener always resumes afterwards
+    /// (the player's music / sound mute lives in the save and the music volume). Match-state guards (match not over) stay in <see cref="BoosterController"/>;
     /// the "match ended during the ad keeps time frozen" rule lives here.
     /// </summary>
     public static class AdService
@@ -16,7 +16,6 @@ namespace CardboardCrew.Game
         static int _token;
         static float _savedTimeScale = 1f;
         static Action<bool> _finish;
-        static bool _mutedAtRequest;
         static bool _pausedAtRequest;
 
         public static bool Busy => _busy;
@@ -37,7 +36,6 @@ namespace CardboardCrew.Game
             _busy = true;
             int id = ++_token;
             _finish = finish;
-            _mutedAtRequest = SaveService.Progress.SoundMuted;
             _savedTimeScale = Time.timeScale;
             _pausedAtRequest = _savedTimeScale <= 0f; // the player's pause menu: gameplay must stay stopped afterwards
             Time.timeScale = 0f;
@@ -76,7 +74,7 @@ namespace CardboardCrew.Game
             _busy = false;
             var finish = _finish;
             _finish = null;
-            AudioListener.pause = _mutedAtRequest; // captured at request time: the store may have been swapped since
+            AudioListener.pause = false; // mute never uses the listener, so an ended ad always resumes it
             Time.timeScale = MatchOver() ? 0f : _savedTimeScale;
             UiBlocker.Hide();
             if (resumeGameplay && !_pausedAtRequest)
@@ -85,12 +83,6 @@ namespace CardboardCrew.Game
                 if (match != null && match.Rules != null && match.Rules.State == MatchState.Playing) Platform.Gameplay.Start();
             }
             finish?.Invoke(success);
-        }
-
-        /// <summary>The player changed mute during an ad: restore that choice (not the request-time one) afterwards.</summary>
-        internal static void OnMuteChanged(bool muted)
-        {
-            if (_busy) _mutedAtRequest = muted;
         }
 
         /// <summary>Ends the running ad as failed (owner destroyed). No-op when idle.</summary>

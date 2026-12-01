@@ -171,6 +171,17 @@ namespace CardboardCrew.Tests.EditMode
         }
 
         [Test]
+        public void Merge_KeepsOnlyTheMusicFlagChangedThisSession()
+        {
+            var cloud = new ProgressData { MusicMuted = true, SoundMuted = true }.ToJson();
+            var local = new ProgressData { MusicMuted = false, SoundMuted = false }.ToJson();
+            SaveService.NoteMusicMutedChanged();
+            var merged = ProgressData.FromJson(SaveService.Merge(SaveService.ProgressKey, cloud, local));
+            Assert.IsFalse(merged.MusicMuted, "music changed this session -> local value");
+            Assert.IsTrue(merged.SoundMuted, "sound untouched this session -> cloud value");
+        }
+
+        [Test]
         public void LateAdblockProbeFalse_DoesNotClearAdblockFromAdError()
         {
             var f = new Fake(); var p = NewPlatform(f); p.Init(null); f.CompleteInit();

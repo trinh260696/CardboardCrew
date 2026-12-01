@@ -35,6 +35,8 @@ namespace CardboardCrew.EditorTools
             (AudioEvent.BombExplode, "sfx_bom nổ"),
             (AudioEvent.Win, "fx_thắng"),
             (AudioEvent.Lose, "fx_thua"),
+            (AudioEvent.MusicMenu, "music_menu"),
+            (AudioEvent.MusicLevel, "music_level"),
         };
 
         [MenuItem("CardboardCrew/Build Audio Catalog")]

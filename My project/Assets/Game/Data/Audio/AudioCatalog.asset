@@ -31,6 +31,12 @@ MonoBehaviour:
   - Event: 8
     Clips:
     - {fileID: 8300000, guid: a5f857b5e5cc9d741aaf523acfce73b8, type: 3}
+  - Event: 27
+    Clips:
+    - {fileID: 8300000, guid: ef9c86f57c921e54286b95bb5a24b292, type: 3}
+  - Event: 28
+    Clips:
+    - {fileID: 8300000, guid: 03ac49fb0ab69704a9b1b37127ba7d91, type: 3}
   Voices:
   - Folder: char_1
     Clips:

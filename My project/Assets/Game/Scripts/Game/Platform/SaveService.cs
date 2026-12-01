@@ -63,10 +63,7 @@ namespace CardboardCrew.Game
                     try { ((Action)h)(); }
                     catch (Exception e) { Debug.LogException(e); }
                 }
-            // The reconciled mute must reach the listener; during an ad AdService owns it and restores the new value afterwards.
-            bool muted = Progress.SoundMuted;
-            AdService.OnMuteChanged(muted);
-            if (!AdService.Busy) AudioListener.pause = muted;
+            MusicPlayer.ApplyMute(); // the reconciled music mute must reach the playing track
             // A late cloud save can carry the player's language, and the SDK locale is only known now.
             try { Loc.Refresh(); }
             catch (Exception e) { Debug.LogException(e); }

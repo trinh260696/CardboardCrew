@@ -92,7 +92,7 @@ namespace CardboardCrew.EditorTools
             level.TargetItems = b.TargetItems;
             level.NpcSkill = skill;
             EditorUtility.SetDirty(level);
-            LevelSceneKit.AudioInstaller();
+            LevelSceneKit.AudioInstaller(AudioEvent.MusicLevel);
             new GameObject("Match").AddComponent<MatchController>().Level = level;
 
             // Characters (prefabs are rebuilt each run).

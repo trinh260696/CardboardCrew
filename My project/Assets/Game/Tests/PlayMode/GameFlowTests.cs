@@ -46,6 +46,7 @@ namespace CardboardCrew.Tests.PlayMode
             AdService.ResetForTests();
             foreach (var root in SceneManager.GetActiveScene().GetRootGameObjects()) Object.Destroy(root);
             yield return null;
+            MusicPlayer.ResetForTests();
             ActorRegistry.ResetAll();
             UiBlocker.DestroyForTests();
             BoosterController.ResetDefaults();
@@ -240,7 +241,7 @@ namespace CardboardCrew.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator Menu_SoundToggle_WritesMuted_AndPausesAudio()
+        public IEnumerator Menu_SoundToggle_WritesBothFlags_ListenerUntouched()
         {
             GameFlow.Catalog = _catalog;
             yield return SceneManager.LoadSceneAsync("Menu", LoadSceneMode.Single);
@@ -250,11 +251,14 @@ namespace CardboardCrew.Tests.PlayMode
 
             menu.SoundButton.onClick.Invoke();
             Assert.IsTrue(SaveService.Progress.SoundMuted);
-            Assert.IsTrue(AudioListener.pause);
-            Assert.IsTrue(ProgressData.FromJson(_local.Store.GetString(SaveService.ProgressKey, "")).SoundMuted);
+            Assert.IsTrue(SaveService.Progress.MusicMuted, "temporary button flips both flags");
+            Assert.IsFalse(AudioListener.pause);
+            var saved = ProgressData.FromJson(_local.Store.GetString(SaveService.ProgressKey, ""));
+            Assert.IsTrue(saved.SoundMuted && saved.MusicMuted);
 
             menu.SoundButton.onClick.Invoke();
             Assert.IsFalse(SaveService.Progress.SoundMuted);
+            Assert.IsFalse(SaveService.Progress.MusicMuted);
             Assert.IsFalse(AudioListener.pause);
         }
     }

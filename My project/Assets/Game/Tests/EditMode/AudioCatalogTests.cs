@@ -35,6 +35,17 @@ namespace CardboardCrew.Tests.EditMode
         }
 
         [Test]
+        public void Catalog_HasBothMusicTracks()
+        {
+            var c = AssetDatabase.LoadAssetAtPath<AudioCatalog>(CatalogPath);
+            Assert.IsNotNull(c, "AudioCatalog.asset missing");
+            Assert.AreEqual(1, c.ClipsFor(AudioEvent.MusicMenu).Length);
+            Assert.AreEqual(1, c.ClipsFor(AudioEvent.MusicLevel).Length);
+            Assert.AreEqual("music_menu", c.ClipsFor(AudioEvent.MusicMenu)[0].name);
+            Assert.AreEqual("music_level", c.ClipsFor(AudioEvent.MusicLevel)[0].name);
+        }
+
+        [Test]
         public void AudioImport_IsVorbisMono()
         {
             var guids = AssetDatabase.FindAssets("t:AudioClip", new[] { "Assets/Audio" });

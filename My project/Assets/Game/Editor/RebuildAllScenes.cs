@@ -8,6 +8,8 @@ namespace CardboardCrew.EditorTools
         [MenuItem("CardboardCrew/Rebuild All Scenes")]
         public static void Run()
         {
+            AudioImportSetup.Apply();
+            AudioCatalogBuilder.Build();
             SandboxSceneBuilder.Build();
             LevelSceneBuilder.BuildAll();
             FlowSceneBuilder.Build(); // last: it owns the Build Settings order

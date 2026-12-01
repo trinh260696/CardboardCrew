@@ -450,9 +450,10 @@ namespace CardboardCrew.EditorTools
             AssetDatabase.CreateAsset(surface.navMeshData, navAssetPath);
         }
 
-        public static AudioInstaller AudioInstaller()
+        public static AudioInstaller AudioInstaller(AudioEvent music)
         {
             var installer = new GameObject("Audio").AddComponent<AudioInstaller>();
+            installer.gameObject.AddComponent<MusicCue>().Track = music;
             installer.Catalog = AssetDatabase.LoadAssetAtPath<AudioCatalog>(AudioCatalogBuilder.CatalogPath);
             return installer;
         }

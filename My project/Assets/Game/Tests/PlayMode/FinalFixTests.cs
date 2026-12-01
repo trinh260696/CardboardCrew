@@ -69,6 +69,7 @@ namespace CardboardCrew.Tests.PlayMode
             Time.timeScale = 1f;
             AudioListener.pause = false;
             AdService.ResetForTests();
+            MusicPlayer.ResetForTests();
             _world?.Dispose();
             _world = null;
             // Only the game scenes loaded by the Boot test; the test runner's own scene must never be emptied (it hangs the run).
@@ -252,16 +253,16 @@ namespace CardboardCrew.Tests.PlayMode
         // 5 ---------------------------------------------------------------------------------------------
 
         [Test]
-        public void LateReload_ReappliesMute()
+        public void LateReload_ReappliesMusicMute()
         {
-            _local.Store.SetString(SaveService.ProgressKey, new ProgressData { SoundMuted = true }.ToJson());
-            AudioListener.pause = false;
+            _local.Store.SetString(SaveService.ProgressKey, new ProgressData { MusicMuted = true }.ToJson());
             SaveService.Reload();
-            Assert.IsTrue(AudioListener.pause, "cloud mute must reach the listener after reconcile");
+            Assert.AreEqual(0f, MusicPlayer.Volume, "cloud music mute must reach the music after reconcile");
+            Assert.IsFalse(AudioListener.pause, "mute never uses the listener");
 
-            _local.Store.SetString(SaveService.ProgressKey, new ProgressData { SoundMuted = false }.ToJson());
+            _local.Store.SetString(SaveService.ProgressKey, new ProgressData { MusicMuted = false }.ToJson());
             SaveService.Reload();
-            Assert.IsFalse(AudioListener.pause);
+            Assert.Greater(MusicPlayer.Volume, 0f);
         }
 
         [Test]
