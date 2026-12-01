@@ -116,6 +116,19 @@ namespace CardboardCrew.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator Play_SameTrack_RetriesWhenSourceWasDestroyed()
+        {
+            MusicPlayer.Play(AudioEvent.MusicMenu);
+            yield return null;
+            Assert.AreEqual(1, MusicPlayer.StartCount);
+            Object.Destroy(GameObject.Find("Music"));
+            yield return null;
+            MusicPlayer.Play(AudioEvent.MusicMenu);
+            yield return null;
+            Assert.AreEqual(2, MusicPlayer.StartCount);
+        }
+
+        [UnityTest]
         public IEnumerator SoundMuted_DropsEffects_MusicPlays()
         {
             AudioService.SetSoundMuted(true);

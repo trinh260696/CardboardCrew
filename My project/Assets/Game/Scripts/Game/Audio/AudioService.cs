@@ -63,7 +63,6 @@ namespace CardboardCrew.Game
             SaveService.Progress.SoundMuted = muted;
             SaveService.NoteSoundMutedChanged();
             SaveService.SaveProgress();
-            MusicPlayer.ApplyMute();
         }
 
         static void Emit(AudioClip[] clips)

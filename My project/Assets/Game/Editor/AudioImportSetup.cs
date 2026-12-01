@@ -7,6 +7,7 @@ namespace CardboardCrew.EditorTools
     public static class AudioImportSetup
     {
         public const string AudioDir = "Assets/Audio";
+        public const string MusicDir = "Assets/Audio/Music";
 
         [MenuItem("CardboardCrew/Apply Audio Import Settings")]
         public static void Apply()
@@ -17,12 +18,15 @@ namespace CardboardCrew.EditorTools
                 var path = AssetDatabase.GUIDToAssetPath(guid);
                 if (!(AssetImporter.GetAtPath(path) is AudioImporter importer)) continue;
                 var s = importer.defaultSampleSettings;
-                bool dirty = !importer.forceToMono ||
+                bool music = path.StartsWith(MusicDir + "/");
+                bool dirty = (music && !importer.loadInBackground) ||
+                             !importer.forceToMono ||
                              s.loadType != AudioClipLoadType.CompressedInMemory ||
                              s.compressionFormat != AudioCompressionFormat.Vorbis ||
                              !Mathf.Approximately(s.quality, 0.5f);
                 if (!dirty) continue;
                 importer.forceToMono = true;
+                if (music) importer.loadInBackground = true;
                 s.loadType = AudioClipLoadType.CompressedInMemory;
                 s.compressionFormat = AudioCompressionFormat.Vorbis;
                 s.quality = 0.5f;

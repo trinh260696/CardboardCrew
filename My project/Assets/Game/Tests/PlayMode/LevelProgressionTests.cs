@@ -212,7 +212,7 @@ namespace CardboardCrew.Tests.PlayMode
             var buttons = GridButtons(menu);
             Assert.AreEqual(10, buttons.Count);
             Assert.IsTrue(buttons.All(b => b.interactable), "every level open after finishing the game");
-            Assert.IsTrue(buttons.All(b => b.image.sprite == menu.LevelSelect.Passed || b.image.sprite == menu.LevelSelect.Current));
+            Assert.IsTrue(buttons.All(b => b.image.sprite == menu.LevelSelect.Passed));
 
             menu.PlayButton.onClick.Invoke(); // Play clamps to the last level index (9)
             yield return WaitForScene("Level10");
