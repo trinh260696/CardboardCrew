@@ -231,8 +231,11 @@ namespace CardboardCrew.EditorTools
             hud.BoxButton = Localize(ButtonWidget(canvasGo.transform, "BoxButton", font, "", new Vector2(1f, 0f), new Vector2(-170, 150), new Vector2(240, 120), blue), L.HudBox);
             hud.HideButton = Localize(ButtonWidget(canvasGo.transform, "HideButton", font, "", new Vector2(1f, 0f), new Vector2(-170, 300), new Vector2(240, 110), blue), L.HudHide);
 
+            var round = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/Knob.psd");
             var stickBase = Panel(canvasGo.transform, "Joystick", new Color(1, 1, 1, 0.15f), new Vector2(0f, 0f), new Vector2(200, 200), new Vector2(260, 260));
+            stickBase.GetComponent<Image>().sprite = round; // faded circles (spec 6.7: the image set has no joystick)
             var knob = Panel(stickBase.transform, "Knob", new Color(1, 1, 1, 0.55f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(110, 110));
+            knob.GetComponent<Image>().sprite = round;
             var stick = knob.AddComponent<OnScreenStick>();
             stick.controlPath = GameControls.StickPath;
             stick.movementRange = 80f;
@@ -240,10 +243,10 @@ namespace CardboardCrew.EditorTools
 
             var tutorial = canvasGo.AddComponent<TutorialHand>();
             tutorial.Joystick = stickBase;
-            tutorial.Hint = Localize(Label(canvasGo.transform, "TutorialHint", font, 40, new Vector2(0.5f, 0f), new Vector2(0, 60), ""), L.TutorialMove);
+            tutorial.Hint = Localize(Label(canvasGo.transform, "TutorialHint", font, 40, new Vector2(0.5f, 0f), new Vector2(0, 180), ""), L.TutorialMove); // above the booster bar (top y=140)
             tutorial.Hint.raycastTarget = false;
             // Hand: bottom centre above the hint for keyboard play; on touch it moves onto the joystick base.
-            tutorial.Hand = (RectTransform)HudImage(canvasGo.transform, "TutorialHand", UiSkin.Get(UiSkin.Hand), new Vector2(0.5f, 0f), new Vector2(0, 250), 160f).transform;
+            tutorial.Hand = (RectTransform)HudImage(canvasGo.transform, "TutorialHand", UiSkin.Get(UiSkin.Hand), new Vector2(0.5f, 0f), new Vector2(0, 300), 160f).transform;
 
             BuildBoosterBar(canvasGo.transform, font);
             BuildPauseAndResult(canvasGo, font);
@@ -284,10 +287,12 @@ namespace CardboardCrew.EditorTools
             var t = canvasGo.transform;
             var pause = canvasGo.AddComponent<PauseMenu>();
 
-            // Pause button: skinned icon on a dim round backing, top right.
-            var backing = Panel(t, "PauseBacking", new Color(0, 0, 0, 0.35f), new Vector2(1f, 1f), new Vector2(-90, -80), new Vector2(120, 120));
+            // Pause button: a dim round backing (the whole circle is the button) with the skinned two-bar icon inside it, top right.
+            // Btn_Pause's bars fill the sprite's full height, so the icon is kept well inside the circle.
+            var backing = Panel(t, "PauseButton", new Color(0, 0, 0, 0.45f), new Vector2(1f, 1f), new Vector2(-90, -80), new Vector2(120, 120));
             backing.GetComponent<Image>().sprite = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/Knob.psd");
-            pause.PauseButton = UiKit.IconButton(backing.transform, "PauseButton", UiSkin.Get(UiSkin.Pause), new Vector2(0.5f, 0.5f), Vector2.zero, 100f);
+            pause.PauseButton = backing.AddComponent<Button>();
+            HudImage(backing.transform, "Icon", UiSkin.Get(UiSkin.Pause), new Vector2(0.5f, 0.5f), Vector2.zero, 62f);
 
             // Full-screen popup overlay, so its dim image swallows every click behind the dialog (booster bar, Box / Hide buttons).
             var pausePopup = UiKit.Popup(t, "PausePanel", font, L.PauseTitle, new Vector2(760, 600), true);
@@ -321,7 +326,7 @@ namespace CardboardCrew.EditorTools
 
             result.NextButton = Localize(ButtonWidget(eb, "Next", font, "", new Vector2(0.5f, 0.5f), new Vector2(0, 20), new Vector2(380, 120), UiSkin.Get(UiSkin.BtnGreen)), L.ResultNext);
             result.RetryButton = Localize(ButtonWidget(eb, "Retry", font, "", new Vector2(0.5f, 0.5f), new Vector2(0, 20), new Vector2(380, 120), UiSkin.Get(UiSkin.BtnYellow)), L.ResultRetry);
-            result.MenuButton = Localize(ButtonWidget(eb, "Menu", font, "", new Vector2(0.5f, 0.5f), new Vector2(60, -140), new Vector2(300, 110), UiSkin.Get(UiSkin.BtnRed)), L.ResultMenu);
+            result.MenuButton = Localize(ButtonWidget(eb, "Menu", font, "", new Vector2(0.5f, 0.5f), new Vector2(result.MenuWinX, -140), new Vector2(300, 110), UiSkin.Get(UiSkin.BtnRed)), L.ResultMenu);
             result.ReplayButton = UiKit.IconButton(eb, "Replay", UiSkin.Get(UiSkin.Replay), new Vector2(0.5f, 0.5f), new Vector2(-190, -140), 110f);
 
             var soon = new GameObject("ComingSoon", typeof(RectTransform));
@@ -330,8 +335,8 @@ namespace CardboardCrew.EditorTools
             soonRt.anchorMin = soonRt.anchorMax = new Vector2(0.5f, 0.5f);
             soonRt.anchoredPosition = new Vector2(0, 20);
             soonRt.sizeDelta = Vector2.zero;
-            HudImage(soon.transform, "icon_comingsoon", UiSkin.Get(UiSkin.ComingSoon), new Vector2(0.5f, 0.5f), new Vector2(0, 30), 110f);
-            Localize(Label(soon.transform, "Text", font, 40, new Vector2(0.5f, 0.5f), new Vector2(0, -50), ""), L.ResultComingSoon);
+            HudImage(soon.transform, "icon_comingsoon", UiSkin.Get(UiSkin.ComingSoon), new Vector2(0.5f, 0.5f), new Vector2(0, 50), 160f);
+            Localize(BodyLabel(soon.transform, "Text", font, 40, new Vector2(0.5f, 0.5f), new Vector2(0, -50), ""), L.ResultComingSoon);
             result.ComingSoon = soon;
             endPopup.Root.SetActive(false);
             result.Panel = endPopup.Root;
@@ -349,7 +354,7 @@ namespace CardboardCrew.EditorTools
             rt.pivot = new Vector2(0.5f, 0f);
             rt.anchoredPosition = new Vector2(0, 20);
             // Narrow enough to sit between the joystick (right edge x=330) and the Box/Hide buttons (left edge x=1630) at 1920x1080.
-            const float w = 130f, gap = 6f;
+            const float w = 104f, gap = 6f; // also clears both at 4:3, where the canvas is ~1663 wide
             int count = BoosterCatalog.RewardedKinds.Count;
             rt.sizeDelta = new Vector2((count + 1) * w + count * gap, 120);
             var bar = barGo.AddComponent<BoosterBar>();
@@ -362,18 +367,18 @@ namespace CardboardCrew.EditorTools
                     new Vector2(w * 0.5f + i * (w + gap), 0), new Vector2(w, 110), UiSkin.Get(UiSkin.BtnBlue));
                 var label = b.GetComponentInChildren<Text>();
                 label.fontSize = label.resizeTextMaxSize = 26;
-                label.rectTransform.sizeDelta = new Vector2(w, 100);
+                label.rectTransform.sizeDelta = new Vector2(w - 12f, 96); // keep the caption on the button face
                 bar.Buttons[i] = b;
                 bar.Captions[i] = label;
                 var ads = UiSkin.Get(UiSkin.Ads);
-                float adW = 44f * ads.rect.width / ads.rect.height;
-                bar.AdIcons[i] = HudImage(b.transform, "AdIcon", ads, new Vector2(1f, 1f), new Vector2(-adW * 0.5f, -22f), 44f);
+                // Badge on the top-right corner, half outside the button, so it does not cover a two-line caption.
+                bar.AdIcons[i] = HudImage(b.transform, "AdIcon", ads, new Vector2(1f, 1f), new Vector2(-14f, -6f), 44f);
             }
             var slot = ButtonWidget(barGo.transform, "PickupSlot", font, "", new Vector2(0f, 0.5f),
                 new Vector2(w * 0.5f + count * (w + gap), 0), new Vector2(w, 110), UiSkin.Get(UiSkin.BtnBlue));
             var slotLabel = slot.GetComponentInChildren<Text>();
             slotLabel.fontSize = slotLabel.resizeTextMaxSize = 26;
-            slotLabel.rectTransform.sizeDelta = new Vector2(w, 100);
+            slotLabel.rectTransform.sizeDelta = new Vector2(w - 12f, 96);
             bar.SlotButton = slot;
             bar.SlotCaption = slotLabel;
             bar.SlotImage = slot.GetComponent<Image>();
@@ -400,6 +405,15 @@ namespace CardboardCrew.EditorTools
             return t;
         }
 
+        /// <summary>Text on a cream popup body: dark brown, no outline (white text washes out on the Popup background).</summary>
+        public static Text BodyLabel(Transform parent, string name, Font font, int size, Vector2 anchor, Vector2 pos, string text)
+        {
+            var t = Label(parent, name, font, size, anchor, pos, text);
+            t.color = new Color(0.4f, 0.24f, 0.12f);
+            Object.DestroyImmediate(t.GetComponent<Outline>());
+            return t;
+        }
+
         /// <summary>
         /// Settings popup (hidden): music and sound icon buttons with captions, and the language button. The popup wires its own
         /// buttons on first Open, so callers must not add listeners to them.
@@ -418,8 +432,8 @@ namespace CardboardCrew.EditorTools
             var body = parts.Body;
             popup.MusicButton = UiKit.IconButton(body, "MusicButton", popup.MusicOn, new Vector2(0.5f, 0.5f), new Vector2(-150, 60), 150f);
             popup.SoundButton = UiKit.IconButton(body, "SoundButton", popup.SoundOn, new Vector2(0.5f, 0.5f), new Vector2(150, 60), 150f);
-            Localize(Label(body, "MusicCaption", font, 40, new Vector2(0.5f, 0.5f), new Vector2(-150, -50), ""), L.SettingsMusic);
-            Localize(Label(body, "SoundCaption", font, 40, new Vector2(0.5f, 0.5f), new Vector2(150, -50), ""), L.SettingsSound);
+            Localize(BodyLabel(body, "MusicCaption", font, 40, new Vector2(0.5f, 0.5f), new Vector2(-150, -50), ""), L.SettingsMusic);
+            Localize(BodyLabel(body, "SoundCaption", font, 40, new Vector2(0.5f, 0.5f), new Vector2(150, -50), ""), L.SettingsSound);
 
             popup.LanguageButton = ButtonWidget(body, "LanguageButton", font, English(L.LanguageName), new Vector2(0.5f, 0.5f), new Vector2(0, -160), new Vector2(380, 110), UiSkin.Get(UiSkin.BtnBlue));
             popup.LanguageLabel = popup.LanguageButton.GetComponentInChildren<Text>();

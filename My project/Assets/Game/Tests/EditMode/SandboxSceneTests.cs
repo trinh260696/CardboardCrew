@@ -98,13 +98,18 @@ namespace CardboardCrew.Tests.EditMode
             return CanvasRect(rt, parentRect);
         }
 
-        [Test]
-        public void Hud_ControlsAndBoosterBar_DoNotOverlap()
+        /// <summary>16:9 and 4:3 (1440x1080) screens: the canvas size the CanvasScaler gives them (1920x1080 reference, match 0.5).</summary>
+        [TestCase(1920, 1080)]
+        [TestCase(1440, 1080)]
+        public void Hud_ControlsAndBoosterBar_DoNotOverlap(int screenW, int screenH)
         {
             var hud = Object.FindAnyObjectByType<Hud>();
             var bar = Object.FindAnyObjectByType<BoosterBar>();
-            var reference = hud.GetComponent<UnityEngine.UI.CanvasScaler>().referenceResolution;
-            Assert.AreEqual(new Vector2(1920, 1080), reference);
+            var scaler = hud.GetComponent<UnityEngine.UI.CanvasScaler>();
+            Assert.AreEqual(new Vector2(1920, 1080), scaler.referenceResolution);
+            Assert.AreEqual(0.5f, scaler.matchWidthOrHeight);
+            float scale = Mathf.Pow(2f, Mathf.Lerp(Mathf.Log(screenW / 1920f, 2f), Mathf.Log(screenH / 1080f, 2f), 0.5f));
+            var reference = new Vector2(screenW / scale, screenH / scale);
 
             var named = new System.Collections.Generic.List<(string name, Rect rect)>
             {
@@ -113,8 +118,12 @@ namespace CardboardCrew.Tests.EditMode
                 ("HideButton", CanvasRect((RectTransform)hud.HideButton.transform, reference)),
                 ("PickupSlot", CanvasRect((RectTransform)bar.SlotButton.transform, reference)),
             };
+            // Level 1 keyboard hint and its hand sit above the bar, not behind it.
+            var tutorial = Object.FindAnyObjectByType<TutorialHand>();
+            named.Add(("TutorialHint", CanvasRect(tutorial.Hint.rectTransform, reference)));
+            named.Add(("TutorialHand", CanvasRect(tutorial.Hand, reference)));
             foreach (var b in bar.Buttons) named.Add((b.name, CanvasRect((RectTransform)b.transform, reference)));
-            Assert.AreEqual(4 + bar.Buttons.Length, named.Count);
+            Assert.AreEqual(6 + bar.Buttons.Length, named.Count);
 
             var screen = new Rect(Vector2.zero, reference);
             foreach (var n in named)

@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Linq;
 using CardboardCrew.Core;
 using CardboardCrew.Game;
 using NUnit.Framework;
@@ -112,6 +113,28 @@ namespace CardboardCrew.Tests.PlayMode
             yield return new WaitForSeconds(10.2f);
             Assert.AreEqual(0, pointers.ActivePointers);
             Assert.AreEqual(0, ActiveNamed("ItemArrow"));
+        }
+
+        [UnityTest]
+        public IEnumerator MapReveal_SkinArrow_KeepsArtColours_FallbackIsTinted()
+        {
+            _world.Match(5, 60f);
+            var player = _world.Player(Vector3.zero);
+            _world.Item(new Vector3(5, 0, 5));
+            var pointers = player.gameObject.AddComponent<ItemPointers>();
+            var tex = new Texture2D(4, 4);
+            pointers.ArrowSprite = Sprite.Create(tex, new Rect(0, 0, 4, 4), new Vector2(0.5f, 0.5f));
+            pointers.Show(5f);
+            var arrow = Object.FindObjectsByType<SpriteRenderer>(FindObjectsSortMode.None).First(r => r.name == "ItemArrow");
+            Assert.AreEqual(Color.white, arrow.color, "the skin arrow (icon_arrow) is shown untinted");
+            Object.Destroy(pointers);
+            yield return null;
+
+            var plain = player.gameObject.AddComponent<ItemPointers>();
+            plain.Show(5f);
+            arrow = Object.FindObjectsByType<SpriteRenderer>(FindObjectsSortMode.None).First(r => r.name == "ItemArrow" && r.gameObject.activeSelf);
+            Assert.AreNotEqual(Color.white, arrow.color, "the white fallback square is tinted so it stands out");
+            Object.Destroy(tex);
         }
 
         [UnityTest]

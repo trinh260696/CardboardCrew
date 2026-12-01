@@ -80,7 +80,8 @@ namespace CardboardCrew.Game
             var go = new GameObject("ItemArrow");
             var sr = go.AddComponent<SpriteRenderer>();
             sr.sprite = ArrowSprite != null ? ArrowSprite : FallbackSprite.Get();
-            sr.color = new Color(1f, 0.85f, 0.2f, 1f);
+            // The skin arrow (icon_arrow) keeps its own colours; only the plain white fallback is tinted yellow.
+            sr.color = ArrowSprite != null ? Color.white : new Color(1f, 0.85f, 0.2f, 1f);
             return go.transform;
         }
 

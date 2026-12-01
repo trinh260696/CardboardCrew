@@ -16,6 +16,8 @@ namespace CardboardCrew.Game
         public Button NextButton;
         public Button RetryButton;
         public Button MenuButton;
+        /// <summary>Menu button x on a win (beside the Replay icon); on a lose Replay is hidden and Menu is centred (x = 0).</summary>
+        public float MenuWinX = 60f;
 
         MatchController _match;
 
@@ -58,7 +60,12 @@ namespace CardboardCrew.Game
             if (ComingSoon != null) ComingSoon.SetActive(won && !GameFlow.HasNext);
             if (ReplayButton != null) ReplayButton.gameObject.SetActive(won);
             if (RetryButton != null) RetryButton.gameObject.SetActive(!won);
-            if (MenuButton != null) MenuButton.gameObject.SetActive(true);
+            if (MenuButton != null)
+            {
+                MenuButton.gameObject.SetActive(true);
+                var rt = (RectTransform)MenuButton.transform;
+                rt.anchoredPosition = new Vector2(won ? MenuWinX : 0f, rt.anchoredPosition.y);
+            }
         }
     }
 }

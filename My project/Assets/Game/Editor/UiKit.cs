@@ -49,7 +49,7 @@ namespace CardboardCrew.EditorTools
                 var plaque = UiSkin.Get(UiSkin.TitleBox);
                 var w = Mathf.Min(plaque.rect.width, size.x * 0.7f);
                 var h = plaque.rect.height * w / plaque.rect.width;
-                var box = LevelSceneKit.Panel(body.transform, "Title Box", Color.white, new Vector2(0.5f, 1f), new Vector2(0, h * 0.5f), new Vector2(w, h));
+                var box = LevelSceneKit.Panel(body.transform, "Title Box", Color.white, new Vector2(0.5f, 1f), new Vector2(0, h * 0.1f), new Vector2(w, h)); // straddles the top edge (spec 6.2), mostly above it
                 var boxImage = box.GetComponent<Image>();
                 boxImage.sprite = plaque;
                 boxImage.type = Image.Type.Sliced;
