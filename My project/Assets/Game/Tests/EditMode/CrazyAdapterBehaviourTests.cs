@@ -120,7 +120,7 @@ namespace CardboardCrew.Tests.EditMode
         public void LateInit_ReconcilesCloudSaves_NeverOverwritesThem()
         {
             var f = new Fake();
-            f.Data[SaveService.ProgressKey] = new ProgressData { HighestUnlockedLevel = 4, TutorialSeen = true, Muted = true }.ToJson();
+            f.Data[SaveService.ProgressKey] = new ProgressData { HighestUnlockedLevel = 4, TutorialSeen = true, MusicMuted = true, SoundMuted = true }.ToJson();
             f.Data[SaveService.BoostersKey] = "TrapBat=3";
             var p = NewPlatform(f);
             Platform.Use(p);
@@ -135,7 +135,7 @@ namespace CardboardCrew.Tests.EditMode
             var cloud = ProgressData.FromJson(f.Data[SaveService.ProgressKey]);
             Assert.AreEqual(4, cloud.HighestUnlockedLevel);
             Assert.IsTrue(cloud.TutorialSeen);
-            Assert.IsTrue(cloud.Muted, "mute untouched this session -> cloud value");
+            Assert.IsTrue(cloud.MusicMuted && cloud.SoundMuted, "mute untouched this session -> cloud value");
             var inv = BoosterInventory.Deserialize(f.Data[SaveService.BoostersKey]);
             Assert.AreEqual(3, inv.Count(BoosterKind.TrapBat));
             Assert.AreEqual(2, inv.Count(BoosterKind.TimeFreeze));
@@ -147,16 +147,27 @@ namespace CardboardCrew.Tests.EditMode
         public void LateInit_KeepsLocalMuteChoice()
         {
             var f = new Fake();
-            f.Data[SaveService.ProgressKey] = new ProgressData { HighestUnlockedLevel = 2, Muted = true }.ToJson();
+            f.Data[SaveService.ProgressKey] = new ProgressData { HighestUnlockedLevel = 2, MusicMuted = true, SoundMuted = true }.ToJson();
             var p = NewPlatform(f);
             Platform.Use(p);
             p.Init(null);
-            SaveService.Progress.Muted = false;
-            SaveService.NoteMutedChanged();
+            SaveService.Progress.SoundMuted = false;
+            SaveService.NoteSoundMutedChanged();
             SaveService.SaveProgress();
             f.CompleteInit();
-            Assert.IsFalse(ProgressData.FromJson(f.Data[SaveService.ProgressKey]).Muted);
+            Assert.IsFalse(ProgressData.FromJson(f.Data[SaveService.ProgressKey]).SoundMuted);
             Assert.AreEqual(2, ProgressData.FromJson(f.Data[SaveService.ProgressKey]).HighestUnlockedLevel);
+        }
+
+        [Test]
+        public void Merge_KeepsOnlyTheFlagChangedThisSession()
+        {
+            var cloud = new ProgressData { MusicMuted = true, SoundMuted = true }.ToJson();
+            var local = new ProgressData { MusicMuted = false, SoundMuted = false }.ToJson();
+            SaveService.NoteSoundMutedChanged();
+            var merged = ProgressData.FromJson(SaveService.Merge(SaveService.ProgressKey, cloud, local));
+            Assert.IsTrue(merged.MusicMuted, "music untouched this session -> cloud value");
+            Assert.IsFalse(merged.SoundMuted, "sound changed this session -> local value");
         }
 
         [Test]

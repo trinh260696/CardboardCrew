@@ -83,11 +83,11 @@ namespace CardboardCrew.Tests.PlayMode
             AudioService.SetMuted(true);
             yield return null;
             Assert.IsTrue(AudioListener.pause);
-            Assert.IsTrue(SaveService.Progress.Muted);
-            Assert.IsTrue(ProgressData.FromJson(_kv.GetString(SaveService.ProgressKey, "")).Muted);
+            Assert.IsTrue(SaveService.Progress.SoundMuted);
+            Assert.IsTrue(ProgressData.FromJson(_kv.GetString(SaveService.ProgressKey, "")).SoundMuted);
             AudioService.SetMuted(false);
             Assert.IsFalse(AudioListener.pause);
-            Assert.IsFalse(SaveService.Progress.Muted);
+            Assert.IsFalse(SaveService.Progress.SoundMuted);
         }
 
         [UnityTest]
@@ -144,12 +144,12 @@ namespace CardboardCrew.Tests.PlayMode
             manual.Start();
             Assert.IsTrue(AudioListener.pause);
             AudioService.SetMuted(false);
-            Assert.IsFalse(SaveService.Progress.Muted);
+            Assert.IsFalse(SaveService.Progress.SoundMuted);
             Assert.IsTrue(AudioListener.pause, "listener stays paused while the ad runs");
             manual.Finish();
             yield return null;
             Assert.IsFalse(AudioListener.pause, "the unmute chosen during the ad is honoured afterwards");
-            Assert.IsFalse(SaveService.Progress.Muted);
+            Assert.IsFalse(SaveService.Progress.SoundMuted);
         }
 
         [UnityTest]
@@ -162,12 +162,12 @@ namespace CardboardCrew.Tests.PlayMode
             manual.Start();
             Assert.IsTrue(AudioListener.pause);
             AudioService.SetMuted(true);
-            Assert.IsTrue(SaveService.Progress.Muted);
+            Assert.IsTrue(SaveService.Progress.SoundMuted);
             Assert.IsTrue(AudioListener.pause);
             manual.Finish();
             yield return null;
             Assert.IsTrue(AudioListener.pause, "the mute chosen during the ad is honoured afterwards");
-            Assert.IsTrue(SaveService.Progress.Muted);
+            Assert.IsTrue(SaveService.Progress.SoundMuted);
         }
 
         [UnityTest]

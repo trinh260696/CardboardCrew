@@ -246,15 +246,15 @@ namespace CardboardCrew.Tests.PlayMode
             yield return SceneManager.LoadSceneAsync("Menu", LoadSceneMode.Single);
             yield return null;
             var menu = Object.FindAnyObjectByType<MenuController>();
-            Assert.IsFalse(SaveService.Progress.Muted);
+            Assert.IsFalse(SaveService.Progress.SoundMuted);
 
             menu.SoundButton.onClick.Invoke();
-            Assert.IsTrue(SaveService.Progress.Muted);
+            Assert.IsTrue(SaveService.Progress.SoundMuted);
             Assert.IsTrue(AudioListener.pause);
-            Assert.IsTrue(ProgressData.FromJson(_local.Store.GetString(SaveService.ProgressKey, "")).Muted);
+            Assert.IsTrue(ProgressData.FromJson(_local.Store.GetString(SaveService.ProgressKey, "")).SoundMuted);
 
             menu.SoundButton.onClick.Invoke();
-            Assert.IsFalse(SaveService.Progress.Muted);
+            Assert.IsFalse(SaveService.Progress.SoundMuted);
             Assert.IsFalse(AudioListener.pause);
         }
     }

@@ -37,7 +37,7 @@ namespace CardboardCrew.Game
             _busy = true;
             int id = ++_token;
             _finish = finish;
-            _mutedAtRequest = SaveService.Progress.Muted;
+            _mutedAtRequest = SaveService.Progress.SoundMuted;
             _savedTimeScale = Time.timeScale;
             _pausedAtRequest = _savedTimeScale <= 0f; // the player's pause menu: gameplay must stay stopped afterwards
             Time.timeScale = 0f;

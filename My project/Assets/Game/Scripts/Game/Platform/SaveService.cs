@@ -64,7 +64,7 @@ namespace CardboardCrew.Game
                     catch (Exception e) { Debug.LogException(e); }
                 }
             // The reconciled mute must reach the listener; during an ad AdService owns it and restores the new value afterwards.
-            bool muted = Progress.Muted;
+            bool muted = Progress.SoundMuted;
             AdService.OnMuteChanged(muted);
             if (!AdService.Busy) AudioListener.pause = muted;
             // A late cloud save can carry the player's language, and the SDK locale is only known now.
@@ -72,14 +72,18 @@ namespace CardboardCrew.Game
             catch (Exception e) { Debug.LogException(e); }
         }
 
-        static bool _mutedChanged;
+        static bool _musicChanged;
+        static bool _soundChanged;
 
-        /// <summary>Marks that the player chose a mute value this session (it then wins over a cloud value on reconcile).</summary>
-        public static void NoteMutedChanged() => _mutedChanged = true;
+        /// <summary>Marks that the player chose a music mute value this session (it then wins over a cloud value on reconcile).</summary>
+        public static void NoteMusicMutedChanged() => _musicChanged = true;
+
+        /// <summary>Marks that the player chose a sound mute value this session (it then wins over a cloud value on reconcile).</summary>
+        public static void NoteSoundMutedChanged() => _soundChanged = true;
 
         /// <summary>
         /// Merges a locally held value with the one found in a late-ready store: progress takes the max unlock, ORs the tutorial flag
-        /// and keeps the local mute only if the player changed it; boosters take the per-kind max (never lose one).
+        /// and keeps each local mute flag only if the player changed it this session; boosters take the per-kind max (never lose one).
         /// Returns the local value for unknown keys.
         /// </summary>
         public static string Merge(string key, string cloud, string local)
@@ -90,7 +94,8 @@ namespace CardboardCrew.Game
                 var c = ProgressData.FromJson(cloud);
                 p.Unlock(c.HighestUnlockedLevel);
                 p.TutorialSeen |= c.TutorialSeen;
-                if (!_mutedChanged) p.Muted = c.Muted;
+                if (!_musicChanged) p.MusicMuted = c.MusicMuted;
+                if (!_soundChanged) p.SoundMuted = c.SoundMuted;
                 if (string.IsNullOrEmpty(p.Language)) p.Language = c.Language ?? "";
                 return p.ToJson();
             }
@@ -105,6 +110,6 @@ namespace CardboardCrew.Game
             return local;
         }
 
-        public static void ResetForTests() { Invalidate(); _mutedChanged = false; }
+        public static void ResetForTests() { Invalidate(); _musicChanged = false; _soundChanged = false; }
     }
 }

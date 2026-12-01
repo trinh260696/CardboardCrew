@@ -132,7 +132,7 @@ namespace CardboardCrew.Tests.PlayMode
         [UnityTest]
         public IEnumerator AdEnd_RestoresUserMute()
         {
-            SaveService.Progress.Muted = true;
+            SaveService.Progress.SoundMuted = true;
             AudioListener.pause = true; // the player muted the game themselves
             AdService.ShowRewarded(null);
             _manual.Start();
@@ -317,7 +317,7 @@ namespace CardboardCrew.Tests.PlayMode
         [UnityTest]
         public IEnumerator Mute_RestoredFromRequestTime_WhenErrorAfterStart()
         {
-            SaveService.Progress.Muted = true;
+            SaveService.Progress.SoundMuted = true;
             AudioListener.pause = true;
             AdService.ShowRewarded(null);
             _manual.Start();
@@ -329,7 +329,7 @@ namespace CardboardCrew.Tests.PlayMode
         [UnityTest]
         public IEnumerator Mute_NotLost_WhenPlatformSwappedMidAd()
         {
-            SaveService.Progress.Muted = true;
+            SaveService.Progress.SoundMuted = true;
             AudioListener.pause = true;
             AdService.ShowRewarded(null);
             _manual.Start();

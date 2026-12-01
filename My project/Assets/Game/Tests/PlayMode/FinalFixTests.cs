@@ -254,12 +254,12 @@ namespace CardboardCrew.Tests.PlayMode
         [Test]
         public void LateReload_ReappliesMute()
         {
-            _local.Store.SetString(SaveService.ProgressKey, new ProgressData { Muted = true }.ToJson());
+            _local.Store.SetString(SaveService.ProgressKey, new ProgressData { SoundMuted = true }.ToJson());
             AudioListener.pause = false;
             SaveService.Reload();
             Assert.IsTrue(AudioListener.pause, "cloud mute must reach the listener after reconcile");
 
-            _local.Store.SetString(SaveService.ProgressKey, new ProgressData { Muted = false }.ToJson());
+            _local.Store.SetString(SaveService.ProgressKey, new ProgressData { SoundMuted = false }.ToJson());
             SaveService.Reload();
             Assert.IsFalse(AudioListener.pause);
         }
@@ -272,7 +272,7 @@ namespace CardboardCrew.Tests.PlayMode
             AdService.ShowMidgame(() => { });
             ads.Start();
             Assert.IsTrue(AudioListener.pause);
-            ads.Store.SetString(SaveService.ProgressKey, new ProgressData { Muted = false }.ToJson());
+            ads.Store.SetString(SaveService.ProgressKey, new ProgressData { SoundMuted = false }.ToJson());
             SaveService.Reload();
             Assert.IsTrue(AudioListener.pause, "ad owns the listener");
             ads.Finish();

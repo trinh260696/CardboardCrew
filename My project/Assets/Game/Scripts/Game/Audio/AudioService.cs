@@ -51,8 +51,10 @@ namespace CardboardCrew.Game
         /// <summary>Applies and saves the player's mute choice. AdService restores it from its own cached copy after an ad.</summary>
         public static void SetMuted(bool muted)
         {
-            SaveService.Progress.Muted = muted;
-            SaveService.NoteMutedChanged();
+            SaveService.Progress.MusicMuted = muted;
+            SaveService.Progress.SoundMuted = muted;
+            SaveService.NoteMusicMutedChanged();
+            SaveService.NoteSoundMutedChanged();
             SaveService.SaveProgress();
             if (AdService.Busy) AdService.OnMuteChanged(muted); // the ad restores the player's latest choice when it ends
             else AudioListener.pause = muted;                   // during an ad AdService owns the listener
@@ -62,7 +64,7 @@ namespace CardboardCrew.Game
         {
             if (clips == null || clips.Length == 0 || !Application.isPlaying) return;
             // Muted / paused listener: drop the sound, a paused source would fire on unpause and hog the pool.
-            if (AudioListener.pause || SaveService.Progress.Muted) return;
+            if (AudioListener.pause || SaveService.Progress.SoundMuted) return;
             var clip = clips[clips.Length == 1 ? 0 : Random.Range(0, clips.Length)];
             if (clip == null) return;
             var source = NextSource();
