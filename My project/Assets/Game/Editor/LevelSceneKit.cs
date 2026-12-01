@@ -238,6 +238,13 @@ namespace CardboardCrew.EditorTools
             stick.movementRange = 80f;
             hud.Joystick = stickBase;
 
+            var tutorial = canvasGo.AddComponent<TutorialHand>();
+            tutorial.Joystick = stickBase;
+            tutorial.Hint = Localize(Label(canvasGo.transform, "TutorialHint", font, 40, new Vector2(0.5f, 0f), new Vector2(0, 60), ""), L.TutorialMove);
+            tutorial.Hint.raycastTarget = false;
+            // Hand: bottom centre above the hint for keyboard play; on touch it moves onto the joystick base.
+            tutorial.Hand = (RectTransform)HudImage(canvasGo.transform, "TutorialHand", UiSkin.Get(UiSkin.Hand), new Vector2(0.5f, 0f), new Vector2(0, 250), 160f).transform;
+
             BuildBoosterBar(canvasGo.transform, font);
             BuildPauseAndResult(canvasGo, font);
         }
