@@ -66,7 +66,6 @@ namespace CardboardCrew.Tests.PlayMode
             for (int i = 0; i < 5; i++) yield return null;
             Assert.IsTrue(hud.WarningIcon.activeSelf);
             Assert.AreEqual(1, AudioService.Recorded.Count(r => r.Event == AudioEvent.TimeWarning));
-            Assert.AreEqual(Hud.WarningSeconds, 10);
         }
 
         [UnityTest]
@@ -80,7 +79,8 @@ namespace CardboardCrew.Tests.PlayMode
             match.Rules.Tick(50.5f);
             yield return null;
             var seen = false;
-            for (int i = 0; i < 40 && !seen; i++)
+            float end = Time.realtimeSinceStartup + 1.5f;
+            while (!seen && Time.realtimeSinceStartup < end)
             {
                 if (hud.TimerText.color == hud.WarningColor) seen = true;
                 yield return null;

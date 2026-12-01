@@ -329,7 +329,7 @@ namespace CardboardCrew.EditorTools
                 bar.AdIcons[i] = HudImage(b.transform, "AdIcon", ads, new Vector2(1f, 1f), new Vector2(-adW * 0.5f, -22f), 44f);
             }
             var slot = ButtonWidget(barGo.transform, "PickupSlot", font, "", new Vector2(0f, 0.5f),
-                new Vector2(w * 0.5f + count * (w + gap), 0), new Vector2(w, 110));
+                new Vector2(w * 0.5f + count * (w + gap), 0), new Vector2(w, 110), UiSkin.Get(UiSkin.BtnBlue));
             var slotLabel = slot.GetComponentInChildren<Text>();
             slotLabel.fontSize = slotLabel.resizeTextMaxSize = 26;
             slotLabel.rectTransform.sizeDelta = new Vector2(w, 100);

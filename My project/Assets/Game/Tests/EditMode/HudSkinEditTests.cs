@@ -14,5 +14,13 @@ namespace CardboardCrew.Tests
             Assert.IsNotNull(prefab);
             Assert.AreSame(UiSkin.Get(UiSkin.Arrow), prefab.GetComponent<ItemPointers>().ArrowSprite);
         }
+
+        [Test]
+        public void PickupSlot_UsesBlueButtonSprite()
+        {
+            var scene = UnityEditor.SceneManagement.EditorSceneManager.OpenScene("Assets/Game/Scenes/Levels/Level01.unity");
+            var bar = UnityEngine.Object.FindAnyObjectByType<BoosterBar>();
+            Assert.AreSame(UiSkin.Get(UiSkin.BtnBlue), bar.SlotImage.sprite);
+        }
     }
 }
