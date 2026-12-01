@@ -192,7 +192,8 @@ namespace CardboardCrew.Tests.PlayMode
             Assert.AreEqual(10, SaveService.Progress.HighestUnlockedLevel, "all ten done");
             Assert.IsFalse(GameFlow.HasNext);
             Assert.IsFalse(panel.NextButton.gameObject.activeSelf, "no Next after the last level");
-            Assert.IsTrue(panel.RetryButton.gameObject.activeSelf);
+            Assert.IsTrue(panel.ReplayButton.gameObject.activeSelf);
+            Assert.IsTrue(panel.ComingSoon.activeSelf);
             Assert.IsTrue(panel.MenuButton.gameObject.activeSelf);
 
             // winning again never goes past the catalog

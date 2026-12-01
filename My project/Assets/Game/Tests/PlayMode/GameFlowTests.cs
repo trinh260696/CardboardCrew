@@ -117,7 +117,7 @@ namespace CardboardCrew.Tests.PlayMode
             Assert.AreEqual(1, ads.Requests, "no second ad");
             Assert.IsFalse(AdService.Busy);
             Assert.IsFalse(panel.NextButton.gameObject.activeSelf, "single level catalog has no next");
-            Assert.IsTrue(panel.RetryButton.gameObject.activeSelf);
+            Assert.IsTrue(panel.ReplayButton.gameObject.activeSelf);
         }
 
         [UnityTest]

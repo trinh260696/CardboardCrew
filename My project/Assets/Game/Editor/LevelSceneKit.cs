@@ -276,27 +276,61 @@ namespace CardboardCrew.EditorTools
         {
             var t = canvasGo.transform;
             var pause = canvasGo.AddComponent<PauseMenu>();
-            pause.PauseButton = ButtonWidget(t, "PauseButton", font, "II", new Vector2(1f, 1f), new Vector2(-90, -80), new Vector2(110, 100));
-            // Full-screen so its Image swallows every click behind the pause dialog (booster bar, Box / Hide buttons).
-            var panel = Panel(t, "PausePanel", new Color(0, 0, 0, 0.7f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(700, 500));
-            var panelRt = (RectTransform)panel.transform;
-            panelRt.anchorMin = Vector2.zero;
-            panelRt.anchorMax = Vector2.one;
-            panelRt.offsetMin = panelRt.offsetMax = Vector2.zero;
-            Localize(Label(panel.transform, "Title", font, 80, new Vector2(0.5f, 0.5f), new Vector2(0, 150), ""), L.PauseTitle);
-            pause.ResumeButton = Localize(ButtonWidget(panel.transform, "Resume", font, "", new Vector2(0.5f, 0.5f), new Vector2(0, 10), new Vector2(360, 110)), L.PauseResume);
-            pause.MenuButton = Localize(ButtonWidget(panel.transform, "Menu", font, "", new Vector2(0.5f, 0.5f), new Vector2(0, -130), new Vector2(360, 110)), L.PauseMenu);
-            pause.Panel = panel;
-            panel.SetActive(false);
+
+            // Pause button: skinned icon on a dim round backing, top right.
+            var backing = Panel(t, "PauseBacking", new Color(0, 0, 0, 0.35f), new Vector2(1f, 1f), new Vector2(-90, -80), new Vector2(120, 120));
+            backing.GetComponent<Image>().sprite = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/Knob.psd");
+            pause.PauseButton = UiKit.IconButton(backing.transform, "PauseButton", UiSkin.Get(UiSkin.Pause), new Vector2(0.5f, 0.5f), Vector2.zero, 100f);
+
+            // Full-screen popup overlay, so its dim image swallows every click behind the dialog (booster bar, Box / Hide buttons).
+            var pausePopup = UiKit.Popup(t, "PausePanel", font, L.PauseTitle, new Vector2(760, 600), true);
+            var pb = pausePopup.Body;
+            pause.CloseButton = pausePopup.Close;
+            pause.ResumeButton = Localize(ButtonWidget(pb, "Resume", font, "", new Vector2(0.5f, 0.5f), new Vector2(0, 90), new Vector2(380, 120), UiSkin.Get(UiSkin.BtnGreen)), L.PauseResume);
+            pause.MenuButton = Localize(ButtonWidget(pb, "Menu", font, "", new Vector2(0.5f, 0.5f), new Vector2(0, -50), new Vector2(380, 120), UiSkin.Get(UiSkin.BtnRed)), L.PauseMenu);
+            pause.RetryButton = UiKit.IconButton(pb, "Replay", UiSkin.Get(UiSkin.Replay), new Vector2(0.5f, 0.5f), new Vector2(-90, -190), 110f);
+            pause.SettingsButton = UiKit.IconButton(pb, "Setting", UiSkin.Get(UiSkin.Setting), new Vector2(0.5f, 0.5f), new Vector2(90, -190), 110f);
+            pause.Panel = pausePopup.Root;
+            pausePopup.Root.SetActive(false);
 
             var result = canvasGo.AddComponent<ResultPanel>();
-            var end = Panel(t, "ResultPanel", new Color(0, 0, 0, 0.7f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(800, 560));
-            result.Title = Label(end.transform, "Title", font, 90, new Vector2(0.5f, 0.5f), new Vector2(0, 180), English(L.ResultWin));
-            result.NextButton = Localize(ButtonWidget(end.transform, "Next", font, "", new Vector2(0.5f, 0.5f), new Vector2(0, 40), new Vector2(360, 110)), L.ResultNext);
-            result.RetryButton = Localize(ButtonWidget(end.transform, "Retry", font, "", new Vector2(0.5f, 0.5f), new Vector2(0, -90), new Vector2(360, 110)), L.ResultRetry);
-            result.MenuButton = Localize(ButtonWidget(end.transform, "Menu", font, "", new Vector2(0.5f, 0.5f), new Vector2(0, -220), new Vector2(360, 110)), L.ResultMenu);
-            result.Panel = end;
-            end.SetActive(false);
+            var endPopup = UiKit.Popup(t, "ResultPanel", font, L.ResultLose, new Vector2(820, 640), false);
+            var eb = endPopup.Body;
+            result.Title = endPopup.Title;
+            result.TitleBox = endPopup.Title.transform.parent.gameObject;
+
+            // Win banner sits over the title position: spinning light behind the "level complete" icon.
+            var banner = new GameObject("WinBanner", typeof(RectTransform));
+            banner.transform.SetParent(eb, false);
+            var bannerRt = (RectTransform)banner.transform;
+            bannerRt.anchorMin = bannerRt.anchorMax = new Vector2(0.5f, 1f);
+            bannerRt.anchoredPosition = new Vector2(0, 40);
+            bannerRt.sizeDelta = Vector2.zero;
+            var lightSprite = UiSkin.Get(UiSkin.Light);
+            var light = HudImage(banner.transform, "light", lightSprite, new Vector2(0.5f, 0.5f), Vector2.zero, 640f);
+            light.AddComponent<UiSpin>();
+            HudImage(banner.transform, "icon_level_complete", UiSkin.Get(UiSkin.LevelComplete), new Vector2(0.5f, 0.5f), Vector2.zero, 300f);
+            result.WinBanner = banner;
+
+            result.NextButton = Localize(ButtonWidget(eb, "Next", font, "", new Vector2(0.5f, 0.5f), new Vector2(0, 20), new Vector2(380, 120), UiSkin.Get(UiSkin.BtnGreen)), L.ResultNext);
+            result.RetryButton = Localize(ButtonWidget(eb, "Retry", font, "", new Vector2(0.5f, 0.5f), new Vector2(0, 20), new Vector2(380, 120), UiSkin.Get(UiSkin.BtnYellow)), L.ResultRetry);
+            result.MenuButton = Localize(ButtonWidget(eb, "Menu", font, "", new Vector2(0.5f, 0.5f), new Vector2(60, -140), new Vector2(300, 110), UiSkin.Get(UiSkin.BtnRed)), L.ResultMenu);
+            result.ReplayButton = UiKit.IconButton(eb, "Replay", UiSkin.Get(UiSkin.Replay), new Vector2(0.5f, 0.5f), new Vector2(-190, -140), 110f);
+
+            var soon = new GameObject("ComingSoon", typeof(RectTransform));
+            soon.transform.SetParent(eb, false);
+            var soonRt = (RectTransform)soon.transform;
+            soonRt.anchorMin = soonRt.anchorMax = new Vector2(0.5f, 0.5f);
+            soonRt.anchoredPosition = new Vector2(0, 20);
+            soonRt.sizeDelta = Vector2.zero;
+            HudImage(soon.transform, "icon_comingsoon", UiSkin.Get(UiSkin.ComingSoon), new Vector2(0.5f, 0.5f), new Vector2(0, 30), 110f);
+            Localize(Label(soon.transform, "Text", font, 40, new Vector2(0.5f, 0.5f), new Vector2(0, -50), ""), L.ResultComingSoon);
+            result.ComingSoon = soon;
+            endPopup.Root.SetActive(false);
+            result.Panel = endPopup.Root;
+
+            // The HUD's own Settings popup (last, so it draws above pause and result).
+            pause.Settings = BuildSettingsPopup(t, font);
         }
 
         public static void BuildBoosterBar(Transform parent, Font font)

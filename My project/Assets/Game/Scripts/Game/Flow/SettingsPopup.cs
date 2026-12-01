@@ -51,7 +51,8 @@ namespace CardboardCrew.Game
 
         public void Close()
         {
-            if (Root != null) Root.SetActive(false);
+            if (!IsOpen) return;
+            Root.SetActive(false);
             Closed?.Invoke();
         }
 

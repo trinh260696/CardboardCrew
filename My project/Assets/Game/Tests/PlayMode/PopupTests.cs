@@ -167,5 +167,19 @@ namespace CardboardCrew.Tests.PlayMode
             Assert.AreEqual(1, closed);
             Assert.IsFalse(p.IsOpen);
         }
+
+        [Test]
+        public void Settings_CloseWhenClosed_DoesNotRaiseClosed()
+        {
+            var p = NewSettings();
+            int closed = 0;
+            p.Closed += () => closed++;
+            p.Close();
+            Assert.AreEqual(0, closed);
+            p.Open();
+            p.Close();
+            p.Close();
+            Assert.AreEqual(1, closed);
+        }
     }
 }
