@@ -97,39 +97,45 @@ namespace CardboardCrew.EditorTools
             menu.Catalog = catalog;
 
             LevelSceneKit.Label(t, "Title", font, 110, new Vector2(0.5f, 1f), new Vector2(0, -150), "Cardboard Crew");
-            menu.PlayButton = LevelSceneKit.Localize(LevelSceneKit.ButtonWidget(t, "PlayButton", font, "", new Vector2(0.5f, 0.5f), new Vector2(0, 150), new Vector2(420, 130)), L.MenuPlay);
+            menu.PlayButton = LevelSceneKit.Localize(LevelSceneKit.ButtonWidget(t, "PlayButton", font, "", new Vector2(0.5f, 0.5f), new Vector2(0, 80), new Vector2(420, 130), UiSkin.Get(UiSkin.BtnGreen)), L.MenuPlay);
+            menu.LevelsButton = LevelSceneKit.Localize(LevelSceneKit.ButtonWidget(t, "LevelsButton", font, "", new Vector2(0.5f, 0.5f), new Vector2(0, -90), new Vector2(420, 130), UiSkin.Get(UiSkin.BtnBlue)), L.MenuLevels);
+            menu.SettingsButton = UiKit.IconButton(t, "SettingsButton", UiSkin.Get(UiSkin.Setting), new Vector2(1f, 1f), new Vector2(-90, -90), 120f);
 
-            var grid = LevelSceneKit.Panel(t, "LevelGrid", new Color(0, 0, 0, 0.25f), new Vector2(0.5f, 0.5f), new Vector2(0, -120), new Vector2(900, 320));
-            var layout = grid.AddComponent<GridLayoutGroup>();
-            layout.cellSize = new Vector2(150, 110);
-            layout.spacing = new Vector2(20, 20);
-            layout.padding = new RectOffset(20, 20, 20, 20);
-            layout.childAlignment = TextAnchor.UpperCenter;
-            layout.constraint = GridLayoutGroup.Constraint.FixedColumnCount; // 10 levels as 5 x 2
-            layout.constraintCount = 5;
-            menu.LevelGrid = (RectTransform)grid.transform;
+            menu.LevelSelect = BuildLevelSelectPopup(t, font);
+            menu.Settings = LevelSceneKit.BuildSettingsPopup(t, font);
 
-            var template = LevelSceneKit.ButtonWidget(grid.transform, "LevelButtonTemplate", font, "1", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(150, 110));
-            // Padlock badge in the corner; MenuController shows it only on locked levels.
-            var lockIcon = LevelSceneKit.Panel(template.transform, "Lock", Color.white, new Vector2(1f, 1f), new Vector2(-28, -28), new Vector2(52, 52));
-            var lockImage = lockIcon.GetComponent<Image>();
-            lockImage.sprite = PlaceholderArt.EnsureAll()["lock_icon"];
-            lockImage.preserveAspect = true;
-            lockImage.raycastTarget = false;
-            lockIcon.SetActive(false);
-            template.gameObject.SetActive(false);
-            menu.LevelButtonTemplate = template;
-
-            menu.SoundButton = LevelSceneKit.ButtonWidget(t, "SoundButton", font, LevelSceneKit.English(L.MenuSoundOn), new Vector2(0.5f, 0f), new Vector2(0, 110), new Vector2(480, 110));
-            menu.SoundLabel = menu.SoundButton.GetComponentInChildren<Text>();
-            menu.SoundLabel.rectTransform.sizeDelta = new Vector2(460, 80);
-
-            // Language switch (top-right): cycles through the shipped languages, labelled with the current one's own name.
-            menu.LanguageButton = LevelSceneKit.ButtonWidget(t, "LanguageButton", font, LevelSceneKit.English(L.LanguageName), new Vector2(1f, 1f), new Vector2(-200, -80), new Vector2(320, 100));
-            menu.LanguageLabel = menu.LanguageButton.GetComponentInChildren<Text>();
-            menu.LanguageLabel.rectTransform.sizeDelta = new Vector2(300, 80);
+            LevelSceneKit.AudioInstaller(AudioEvent.MusicMenu);
 
             EditorSceneManager.SaveScene(scene, MenuPath);
+        }
+
+        static LevelSelectPopup BuildLevelSelectPopup(Transform parent, Font font)
+        {
+            var parts = UiKit.Popup(parent, "LevelSelectPopup", font, L.LevelsTitle, new Vector2(1000, 620), true);
+            var popup = parts.Root.AddComponent<LevelSelectPopup>();
+            popup.Root = parts.Root;
+            popup.CloseButton = parts.Close;
+            popup.Locked = UiSkin.Get(UiSkin.LevelLocked);
+            popup.Passed = UiSkin.Get(UiSkin.LevelPassed);
+            popup.Current = UiSkin.Get(UiSkin.LevelSelected);
+
+            var grid = LevelSceneKit.Panel(parts.Body, "Grid", Color.clear, new Vector2(0.5f, 0.5f), new Vector2(0, -30), new Vector2(900, 380));
+            grid.GetComponent<Image>().raycastTarget = false;
+            var layout = grid.AddComponent<GridLayoutGroup>();
+            layout.cellSize = new Vector2(150, 155);
+            layout.spacing = new Vector2(30, 30);
+            layout.padding = new RectOffset(15, 15, 15, 15);
+            layout.childAlignment = TextAnchor.MiddleCenter;
+            layout.constraint = GridLayoutGroup.Constraint.FixedColumnCount; // 10 levels as 5 x 2
+            layout.constraintCount = 5;
+            popup.Grid = (RectTransform)grid.transform;
+
+            var template = UiKit.IconButton(grid.transform, "CellTemplate", popup.Current, new Vector2(0.5f, 0.5f), Vector2.zero, 155f);
+            LevelSceneKit.Label(template.transform, "Label", font, 56, new Vector2(0.5f, 0.5f), Vector2.zero, "1");
+            template.gameObject.SetActive(false);
+            popup.CellTemplate = template;
+            parts.Root.SetActive(false);
+            return popup;
         }
 
         static void SetBuildOrder()

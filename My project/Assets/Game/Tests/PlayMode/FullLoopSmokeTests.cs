@@ -49,6 +49,7 @@ namespace CardboardCrew.Tests.PlayMode
             Time.timeScale = 1f;
             AudioListener.pause = false;
             AdService.ResetForTests();
+            MusicPlayer.ResetForTests();
             foreach (var root in SceneManager.GetActiveScene().GetRootGameObjects()) Object.Destroy(root);
             yield return null;
             ActorRegistry.ResetAll();
@@ -144,8 +145,9 @@ namespace CardboardCrew.Tests.PlayMode
             var menu = Object.FindAnyObjectByType<MenuController>();
             Assert.IsNotNull(menu);
 
-            var buttons = menu.LevelGrid.GetComponentsInChildren<Button>(false)
-                .Where(b => b != menu.LevelButtonTemplate).ToList();
+            menu.LevelsButton.onClick.Invoke();
+            var buttons = menu.LevelSelect.Grid.GetComponentsInChildren<Button>(false)
+                .Where(b => b != menu.LevelSelect.CellTemplate).ToList();
             Assert.AreEqual(10, buttons.Count);
             var level10 = buttons[9];
             Assert.AreEqual("Level10", level10.name);

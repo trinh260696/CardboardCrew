@@ -54,6 +54,7 @@ namespace CardboardCrew.Tests.PlayMode
             Time.timeScale = 1f;
             AudioListener.pause = false;
             AdService.ResetForTests();
+            MusicPlayer.ResetForTests();
             foreach (var root in SceneManager.GetActiveScene().GetRootGameObjects()) Object.Destroy(root);
             yield return null;
             ActorRegistry.ResetAll();
@@ -87,8 +88,12 @@ namespace CardboardCrew.Tests.PlayMode
             yield return null;
         }
 
-        static List<Button> GridButtons(MenuController menu) =>
-            menu.LevelGrid.GetComponentsInChildren<Button>(false).Where(b => b != menu.LevelButtonTemplate).ToList();
+        static List<Button> GridButtons(MenuController menu)
+        {
+            menu.LevelsButton.onClick.Invoke();
+            Assert.IsTrue(menu.LevelSelect.IsOpen);
+            return menu.LevelSelect.Grid.GetComponentsInChildren<Button>(false).Where(b => b != menu.LevelSelect.CellTemplate).ToList();
+        }
 
         static void Click(Button b) =>
             ExecuteEvents.Execute(b.gameObject, new PointerEventData(EventSystem.current), ExecuteEvents.pointerClickHandler);
@@ -117,7 +122,7 @@ namespace CardboardCrew.Tests.PlayMode
             var menu = Object.FindAnyObjectByType<MenuController>();
             Assert.IsNotNull(menu);
 
-            var layout = menu.LevelGrid.GetComponent<GridLayoutGroup>();
+            var layout = menu.LevelSelect.Grid.GetComponent<GridLayoutGroup>();
             Assert.AreEqual(GridLayoutGroup.Constraint.FixedColumnCount, layout.constraint, "grid must be 5 x 2");
             Assert.AreEqual(5, layout.constraintCount);
 
@@ -132,10 +137,8 @@ namespace CardboardCrew.Tests.PlayMode
                 Assert.AreEqual(open, b.interactable, b.name + " interactable");
                 var label = b.transform.Find("Label").GetComponent<Text>();
                 Assert.AreEqual((i + 1).ToString(), label.text, b.name + " shows its number");
-                var lockIcon = b.transform.Find("Lock");
-                Assert.IsNotNull(lockIcon, b.name + " has a lock icon");
-                Assert.IsNotNull(lockIcon.GetComponent<Image>().sprite, b.name + " lock sprite");
-                Assert.AreEqual(!open, lockIcon.gameObject.activeSelf, b.name + " lock shown only when locked");
+                Assert.AreEqual(open, label.gameObject.activeSelf, b.name + " number shown only when open");
+                Assert.AreEqual(!open, b.image.sprite == menu.LevelSelect.Locked, b.name + " locked skin only when locked");
             }
             // two rows of five
             float row0 = ((RectTransform)buttons[0].transform).anchoredPosition.y;
@@ -208,7 +211,7 @@ namespace CardboardCrew.Tests.PlayMode
             var buttons = GridButtons(menu);
             Assert.AreEqual(10, buttons.Count);
             Assert.IsTrue(buttons.All(b => b.interactable), "every level open after finishing the game");
-            Assert.IsTrue(buttons.All(b => !b.transform.Find("Lock").gameObject.activeSelf));
+            Assert.IsTrue(buttons.All(b => b.image.sprite == menu.LevelSelect.Passed || b.image.sprite == menu.LevelSelect.Current));
 
             menu.PlayButton.onClick.Invoke(); // Play clamps to the last level index (9)
             yield return WaitForScene("Level10");

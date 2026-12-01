@@ -241,25 +241,45 @@ namespace CardboardCrew.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator Menu_SoundToggle_WritesBothFlags_ListenerUntouched()
+        public IEnumerator Menu_SettingsPopup_TogglesMusicAndSoundSeparately()
         {
             GameFlow.Catalog = _catalog;
             yield return SceneManager.LoadSceneAsync("Menu", LoadSceneMode.Single);
             yield return null;
             var menu = Object.FindAnyObjectByType<MenuController>();
-            Assert.IsFalse(SaveService.Progress.SoundMuted);
+            Assert.IsFalse(menu.Settings.IsOpen);
+            menu.SettingsButton.onClick.Invoke();
+            Assert.IsTrue(menu.Settings.IsOpen);
 
-            menu.SoundButton.onClick.Invoke();
-            Assert.IsTrue(SaveService.Progress.SoundMuted);
-            Assert.IsTrue(SaveService.Progress.MusicMuted, "temporary button flips both flags");
+            menu.Settings.MusicButton.onClick.Invoke();
+            Assert.IsTrue(SaveService.Progress.MusicMuted);
+            Assert.IsFalse(SaveService.Progress.SoundMuted);
             Assert.IsFalse(AudioListener.pause);
             var saved = ProgressData.FromJson(_local.Store.GetString(SaveService.ProgressKey, ""));
-            Assert.IsTrue(saved.SoundMuted && saved.MusicMuted);
+            Assert.IsTrue(saved.MusicMuted);
+            Assert.IsFalse(saved.SoundMuted);
 
-            menu.SoundButton.onClick.Invoke();
-            Assert.IsFalse(SaveService.Progress.SoundMuted);
+            menu.Settings.SoundButton.onClick.Invoke();
+            Assert.IsTrue(SaveService.Progress.SoundMuted);
+            menu.Settings.MusicButton.onClick.Invoke();
             Assert.IsFalse(SaveService.Progress.MusicMuted);
+            Assert.IsTrue(SaveService.Progress.SoundMuted);
             Assert.IsFalse(AudioListener.pause);
+
+            menu.Settings.CloseButton.onClick.Invoke();
+            Assert.IsFalse(menu.Settings.IsOpen);
+        }
+
+        [UnityTest]
+        public IEnumerator Menu_HasMusicCueForMenuTrack()
+        {
+            GameFlow.Catalog = _catalog;
+            yield return SceneManager.LoadSceneAsync("Menu", LoadSceneMode.Single);
+            yield return null;
+            var cue = Object.FindAnyObjectByType<MusicCue>();
+            Assert.IsNotNull(cue);
+            Assert.AreEqual(AudioEvent.MusicMenu, cue.Track);
+            Assert.AreEqual(AudioEvent.MusicMenu, MusicPlayer.CurrentTrack);
         }
     }
 }

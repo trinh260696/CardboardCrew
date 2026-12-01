@@ -15,7 +15,7 @@ namespace CardboardCrew.Game
         public static AudioEvent? CurrentTrack { get; private set; }
 
         /// <summary>Test hook: the music volume currently applied (0 while music is muted).</summary>
-        public static float Volume => _volume;
+        public static float Volume => _source != null ? _source.volume : _volume;
 
         /// <summary>Test hook: how many times a track was actually started.</summary>
         public static int StartCount { get; private set; }
@@ -23,7 +23,8 @@ namespace CardboardCrew.Game
         /// <summary>Starts <paramref name="track"/> unless it is already the current one. A track without a clip silences the source.</summary>
         public static void Play(AudioEvent track)
         {
-            if (CurrentTrack == track) return;
+            // Same track carries on, unless it never got a clip (catalog was missing earlier): then try again.
+            if (CurrentTrack == track && (_source == null || _source.clip != null)) return;
             CurrentTrack = track;
             if (!Application.isPlaying) return;
             var source = Source();

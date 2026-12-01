@@ -312,6 +312,34 @@ namespace CardboardCrew.EditorTools
             return t;
         }
 
+        /// <summary>
+        /// Settings popup (hidden): music and sound icon buttons with captions, and the language button. The popup wires its own
+        /// buttons on first Open, so callers must not add listeners to them.
+        /// </summary>
+        public static SettingsPopup BuildSettingsPopup(Transform parent, Font font)
+        {
+            var parts = UiKit.Popup(parent, "SettingsPopup", font, L.SettingsTitle, new Vector2(760, 560), true);
+            var popup = parts.Root.AddComponent<SettingsPopup>();
+            popup.Root = parts.Root;
+            popup.CloseButton = parts.Close;
+            popup.MusicOn = UiSkin.Get(UiSkin.MusicOn);
+            popup.MusicOff = UiSkin.Get(UiSkin.MusicOff);
+            popup.SoundOn = UiSkin.Get(UiSkin.SoundOn);
+            popup.SoundOff = UiSkin.Get(UiSkin.SoundOff);
+
+            var body = parts.Body;
+            popup.MusicButton = UiKit.IconButton(body, "MusicButton", popup.MusicOn, new Vector2(0.5f, 0.5f), new Vector2(-150, 60), 150f);
+            popup.SoundButton = UiKit.IconButton(body, "SoundButton", popup.SoundOn, new Vector2(0.5f, 0.5f), new Vector2(150, 60), 150f);
+            Localize(Label(body, "MusicCaption", font, 40, new Vector2(0.5f, 0.5f), new Vector2(-150, -50), ""), L.SettingsMusic);
+            Localize(Label(body, "SoundCaption", font, 40, new Vector2(0.5f, 0.5f), new Vector2(150, -50), ""), L.SettingsSound);
+
+            popup.LanguageButton = ButtonWidget(body, "LanguageButton", font, English(L.LanguageName), new Vector2(0.5f, 0.5f), new Vector2(0, -160), new Vector2(380, 110), UiSkin.Get(UiSkin.BtnBlue));
+            popup.LanguageLabel = popup.LanguageButton.GetComponentInChildren<Text>();
+            popup.LanguageLabel.rectTransform.sizeDelta = new Vector2(340, 80);
+            parts.Root.SetActive(false);
+            return popup;
+        }
+
         public static GameObject Panel(Transform parent, string name, Color color, Vector2 anchor, Vector2 pos, Vector2 size)
         {
             var go = new GameObject(name, typeof(RectTransform));

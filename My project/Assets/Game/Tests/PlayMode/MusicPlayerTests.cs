@@ -91,6 +91,31 @@ namespace CardboardCrew.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator MusicMuted_WhilePlaying_SourceVolumeIsZero()
+        {
+            MusicPlayer.Play(AudioEvent.MusicMenu);
+            yield return null;
+            var source = GameObject.Find("Music").GetComponent<AudioSource>();
+            Assert.AreEqual(1f, source.volume);
+            AudioService.SetMusicMuted(true);
+            Assert.AreEqual(0f, source.volume);
+            Assert.AreEqual(0f, MusicPlayer.Volume);
+        }
+
+        [UnityTest]
+        public IEnumerator Play_SameTrack_RetriesWhenSourceHasNoClip()
+        {
+            AudioService.Catalog = null; // catalog missing at first
+            MusicPlayer.Play(AudioEvent.MusicMenu);
+            yield return null;
+            Assert.AreEqual(0, MusicPlayer.StartCount);
+            AudioService.Catalog = _catalog;
+            MusicPlayer.Play(AudioEvent.MusicMenu);
+            yield return null;
+            Assert.AreEqual(1, MusicPlayer.StartCount);
+        }
+
+        [UnityTest]
         public IEnumerator SoundMuted_DropsEffects_MusicPlays()
         {
             AudioService.SetSoundMuted(true);

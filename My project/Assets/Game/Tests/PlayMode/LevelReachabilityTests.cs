@@ -53,6 +53,7 @@ namespace CardboardCrew.Tests.PlayMode
             Time.timeScale = 1f;
             AudioListener.pause = false;
             AdService.ResetForTests();
+            MusicPlayer.ResetForTests();
             foreach (var root in SceneManager.GetActiveScene().GetRootGameObjects()) Object.Destroy(root);
             yield return null;
             ActorRegistry.ResetAll();

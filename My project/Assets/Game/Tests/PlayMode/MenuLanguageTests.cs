@@ -33,6 +33,7 @@ namespace CardboardCrew.Tests.PlayMode
         {
             foreach (var root in SceneManager.GetActiveScene().GetRootGameObjects()) Object.Destroy(root);
             yield return null;
+            MusicPlayer.ResetForTests();
             Loc.ResetForTests();
             Platform.ResetForTests();
             SaveService.ResetForTests();
@@ -49,6 +50,8 @@ namespace CardboardCrew.Tests.PlayMode
         static void Click(Button b) =>
             ExecuteEvents.Execute(b.gameObject, new PointerEventData(EventSystem.current), ExecuteEvents.pointerClickHandler);
 
+        static string LevelsText(MenuController m) => m.LevelsButton.GetComponentInChildren<Text>().text;
+
         static string PlayText(MenuController m) => m.PlayButton.GetComponentInChildren<Text>().text;
 
         [UnityTest]
@@ -58,17 +61,18 @@ namespace CardboardCrew.Tests.PlayMode
             Loc.Refresh();
             yield return LoadMenu();
             var menu = Object.FindAnyObjectByType<MenuController>();
-            Assert.IsNotNull(menu.LanguageButton, "menu has a language button");
+            menu.Settings.Open();
+            Assert.IsNotNull(menu.Settings.LanguageButton, "settings has a language button");
             Assert.AreEqual("Chơi", PlayText(menu));
-            Assert.AreEqual("Tiếng Việt", menu.LanguageLabel.text);
-            Assert.AreEqual("Âm thanh: Bật", menu.SoundLabel.text);
+            Assert.AreEqual("Màn chơi", LevelsText(menu));
+            Assert.AreEqual("Tiếng Việt", menu.Settings.LanguageLabel.text);
 
-            Click(menu.LanguageButton);
+            Click(menu.Settings.LanguageButton);
             yield return null;
             Assert.AreEqual("en", Loc.Current);
             Assert.AreEqual("Play", PlayText(menu));
-            Assert.AreEqual("English", menu.LanguageLabel.text);
-            Assert.AreEqual("Sound: On", menu.SoundLabel.text);
+            Assert.AreEqual("Levels", LevelsText(menu));
+            Assert.AreEqual("English", menu.Settings.LanguageLabel.text);
             Assert.AreEqual("en", SaveService.Progress.Language, "the choice is saved");
             StringAssert.Contains("\"Language\":\"en\"", _platform.Store.GetString(SaveService.ProgressKey, ""));
         }

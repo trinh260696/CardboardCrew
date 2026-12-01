@@ -51,6 +51,7 @@ namespace CardboardCrew.Tests.PlayMode
             Time.timeScale = 1f;
             AudioListener.pause = false;
             AdService.ResetForTests();
+            MusicPlayer.ResetForTests();
             // Leave an empty scene behind, not "Level01": later tests wait for the active scene's name to change.
             var level = SceneManager.GetActiveScene();
             var empty = SceneManager.CreateScene("CharacterUprightTests_Empty");

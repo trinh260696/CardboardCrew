@@ -54,6 +54,12 @@ namespace CardboardCrew.EditorTools
                 boxImage.sprite = plaque;
                 boxImage.type = Image.Type.Sliced;
                 parts.Title = LevelSceneKit.Localize(LevelSceneKit.Label(box.transform, "Title", font, 56, new Vector2(0.5f, 0.5f), Vector2.zero, ""), titleKey);
+                parts.Title.GetComponent<Outline>().effectColor = new Color(0.35f, 0.18f, 0.05f, 1f); // white text, brown outline (spec 6.2)
+                parts.Title.rectTransform.sizeDelta = new Vector2(w * 0.85f, h * 0.7f);
+                parts.Title.horizontalOverflow = HorizontalWrapMode.Wrap;
+                parts.Title.resizeTextForBestFit = true; // long translations shrink to fit the plaque
+                parts.Title.resizeTextMinSize = 24;
+                parts.Title.resizeTextMaxSize = parts.Title.fontSize;
             }
 
             if (withClose)

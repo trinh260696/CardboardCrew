@@ -17,6 +17,7 @@ namespace CardboardCrew.Tests.PlayMode
         public IEnumerator RemoveSandboxActors()
         {
             Time.timeScale = 1f;
+            MusicPlayer.ResetForTests();
             foreach (var root in SceneManager.GetActiveScene().GetRootGameObjects()) Object.Destroy(root);
             yield return null;
             ActorRegistry.ResetAll();

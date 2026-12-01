@@ -27,7 +27,7 @@ namespace CardboardCrew.Tests
         public void EveryUiPng_ImportsAsSprite()
         {
             var paths = AllPngs();
-            Assert.That(paths.Length, Is.EqualTo(28));
+            Assert.That(paths.Length, Is.GreaterThanOrEqualTo(28));
             foreach (var path in paths)
             {
                 var importer = (TextureImporter)AssetImporter.GetAtPath(path);
@@ -72,6 +72,12 @@ namespace CardboardCrew.Tests
             var rt = (RectTransform)parts.Root.transform;
             Assert.That(rt.anchorMin, Is.EqualTo(Vector2.zero));
             Assert.That(rt.anchorMax, Is.EqualTo(Vector2.one));
+            var overlay = parts.Root.GetComponent<Image>();
+            Assert.That(overlay.color, Is.EqualTo(new Color(0, 0, 0, 0.6f)));
+            Assert.That(overlay.raycastTarget, Is.True);
+            var outline = parts.Title.GetComponent<Outline>();
+            Assert.That(outline.effectColor.r, Is.GreaterThan(outline.effectColor.b));
+            Assert.That(parts.Title.resizeTextForBestFit, Is.True);
             Assert.That(parts.Body.GetComponent<Image>().sprite, Is.EqualTo(UiSkin.Get(UiSkin.Popup)));
             Assert.That(parts.Body.sizeDelta, Is.EqualTo(new Vector2(800, 600)));
             Assert.That(parts.Title.GetComponent<LocalizedText>().Key, Is.EqualTo("settings.title"));

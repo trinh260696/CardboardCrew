@@ -7,8 +7,6 @@ language.name = Tiếng Việt
 loading = Đang tải…
 
 menu.play = Chơi
-menu.sound_on = Âm thanh: Bật
-menu.sound_off = Âm thanh: Tắt
 menu.levels = Màn chơi
 levels.title = CHỌN MÀN
 settings.title = CÀI ĐẶT

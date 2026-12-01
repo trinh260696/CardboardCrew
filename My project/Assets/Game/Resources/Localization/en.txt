@@ -8,8 +8,6 @@ language.name = English
 loading = Loading…
 
 menu.play = Play
-menu.sound_on = Sound: On
-menu.sound_off = Sound: Off
 menu.levels = Levels
 levels.title = SELECT LEVEL
 settings.title = SETTINGS

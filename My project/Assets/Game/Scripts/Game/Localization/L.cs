@@ -9,8 +9,6 @@ namespace CardboardCrew.Game
         public const string Loading = "loading";
 
         public const string MenuPlay = "menu.play";
-        public const string MenuSoundOn = "menu.sound_on";
-        public const string MenuSoundOff = "menu.sound_off";
         public const string MenuLevels = "menu.levels";
 
         public const string LevelsTitle = "levels.title";
