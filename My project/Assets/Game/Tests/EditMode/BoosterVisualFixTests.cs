@@ -80,6 +80,17 @@ namespace CardboardCrew.Tests
         }
 
         [Test]
+        public void TurtleRide_DrawsAbovePlayerBody()
+        {
+            var turtle = AssetDatabase.LoadAssetAtPath<UnityEngine.GameObject>(BoosterAssetBuilder.PrefabDir + "/TurtleRide.prefab")
+                .GetComponentInChildren<UnityEngine.MeshRenderer>(true);
+            var player = AssetDatabase.LoadAssetAtPath<UnityEngine.GameObject>($"{LevelSceneKit.PrefabDir}/Player.prefab")
+                .GetComponentInChildren<SkeletonAnimation>(true).GetComponent<UnityEngine.MeshRenderer>();
+            Assert.AreEqual(BoosterAssetBuilder.TurtleRideSortingOrder, turtle.sortingOrder);
+            Assert.Greater(turtle.sortingOrder, player.sortingOrder);
+        }
+
+        [Test]
         public void OtherPlayerProfiles_HaveNoRidePose()
         {
             foreach (var folder in new[] { "Char_2", "Char_3", "Char_4", "Char_5" })

@@ -16,6 +16,8 @@ namespace CardboardCrew.EditorTools
         public const string PrefabsAssetPath = DataAssetGenerator.DataRoot + "/BoosterPrefabs.asset";
         const float CameraPitch = 52f;
         const float TrapHeight = 1f;
+        /// <summary>Order in Layer of the ridden turtle: above the rider's body (order 0) so the turtle is drawn in front.</summary>
+        public const int TurtleRideSortingOrder = 1;
 
         struct TrapSpec
         {
@@ -163,7 +165,8 @@ namespace CardboardCrew.EditorTools
             }
 
             var ride = new GameObject("TurtleRide");
-            BuildTurtleSkeleton(ride.transform, 1f);
+            var rideSkeleton = BuildTurtleSkeleton(ride.transform, 1f);
+            rideSkeleton.GetComponent<MeshRenderer>().sortingOrder = TurtleRideSortingOrder;
             prefabs.TurtleRidePrefab = PrefabUtility.SaveAsPrefabAsset(ride, $"{PrefabDir}/TurtleRide.prefab");
             Object.DestroyImmediate(ride);
             EditorUtility.SetDirty(prefabs);
