@@ -5,8 +5,6 @@ using CardboardCrew.Game;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
-using UnityEngine.EventSystems;
-using UnityEngine.InputSystem.UI;
 using UnityEngine.UI;
 
 namespace CardboardCrew.EditorTools
@@ -70,9 +68,7 @@ namespace CardboardCrew.EditorTools
             cam.clearFlags = CameraClearFlags.SolidColor;
             cam.backgroundColor = new Color(0.45f, 0.65f, 0.85f);
             cam.gameObject.AddComponent<AudioListener>();
-            var es = new GameObject("EventSystem");
-            es.AddComponent<EventSystem>();
-            es.AddComponent<InputSystemUIInputModule>();
+            LevelSceneKit.EventSystemObject();
         }
 
         static void BuildBoot(LevelCatalog catalog)

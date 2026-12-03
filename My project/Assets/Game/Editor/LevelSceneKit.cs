@@ -198,7 +198,42 @@ namespace CardboardCrew.EditorTools
 
         // ---- HUD ----------------------------------------------------------------------------------------------
 
-        public static void BuildHud()
+        public const string UiPrefabDir = PrefabDir + "/UI";
+        public const string HudPrefabPath = UiPrefabDir + "/HUD.prefab";
+        public const string EventSystemPrefabPath = UiPrefabDir + "/EventSystem.prefab";
+
+        /// <summary>
+        /// Places the shared HUD prefab in the open scene. The prefab is the one place to edit the HUD: it is generated
+        /// from code only when it is missing (or on <see cref="RegenerateHudPrefab"/>), so rebuilding scenes keeps hand edits.
+        /// </summary>
+        public static GameObject BuildHud() => (GameObject)PrefabUtility.InstantiatePrefab(HudPrefab());
+
+        public static GameObject HudPrefab() =>
+            AssetDatabase.LoadAssetAtPath<GameObject>(HudPrefabPath) ?? SaveUiPrefab(CreateHudObject(), HudPrefabPath);
+
+        public static GameObject EventSystemPrefab() =>
+            AssetDatabase.LoadAssetAtPath<GameObject>(EventSystemPrefabPath) ?? SaveUiPrefab(CreateEventSystemObject(), EventSystemPrefabPath);
+
+        /// <summary>Throws away hand edits to HUD.prefab and rebuilds it from code; scenes keep their (linked) instances.</summary>
+        [MenuItem("CardboardCrew/Regenerate HUD Prefab (discards prefab edits)")]
+        public static void RegenerateHudPrefab()
+        {
+            if (!Application.isBatchMode && !EditorUtility.DisplayDialog("Regenerate HUD prefab",
+                    "Rebuild " + HudPrefabPath + " from code? Hand edits to the prefab will be lost.", "Regenerate", "Cancel"))
+                return;
+            SaveUiPrefab(CreateHudObject(), HudPrefabPath);
+            AssetDatabase.SaveAssets();
+        }
+
+        static GameObject SaveUiPrefab(GameObject root, string path)
+        {
+            if (!AssetDatabase.IsValidFolder(UiPrefabDir)) AssetDatabase.CreateFolder(PrefabDir, "UI");
+            var prefab = PrefabUtility.SaveAsPrefabAsset(root, path);
+            Object.DestroyImmediate(root);
+            return prefab;
+        }
+
+        static GameObject CreateHudObject()
         {
             var font = UiFont();
             var canvasGo = new GameObject("HUD");
@@ -250,6 +285,7 @@ namespace CardboardCrew.EditorTools
 
             BuildBoosterBar(canvasGo.transform, font);
             BuildPauseAndResult(canvasGo, font);
+            return canvasGo;
         }
 
         /// <summary>Non-interactive HUD image: height as given, width from the sprite aspect.</summary>
@@ -615,7 +651,10 @@ namespace CardboardCrew.EditorTools
             return cam;
         }
 
-        public static GameObject EventSystemObject()
+        /// <summary>Places the shared EventSystem prefab in the open scene.</summary>
+        public static GameObject EventSystemObject() => (GameObject)PrefabUtility.InstantiatePrefab(EventSystemPrefab());
+
+        static GameObject CreateEventSystemObject()
         {
             var es = new GameObject("EventSystem");
             es.AddComponent<EventSystem>();
