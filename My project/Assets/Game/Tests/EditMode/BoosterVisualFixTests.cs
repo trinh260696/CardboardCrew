@@ -8,7 +8,7 @@ using UnityEditor;
 
 namespace CardboardCrew.Tests
 {
-    /// <summary>Octopus trap uses the "Rong biển" Spine art; char_1 points ("chi_tay") while riding the turtle.</summary>
+    /// <summary>Octopus trap uses the "Rong biển" Spine art; char_1 points ("chi_tay") while riding the turtle; turtle idle/run/attack.</summary>
     public class BoosterVisualFixTests
     {
         const string SeaweedFolder = "Assets/MyAsset/Rong biển/";
@@ -61,6 +61,22 @@ namespace CardboardCrew.Tests
                 .First().GetSkeletonData(true);
             var names = data.Animations.Select(a => a.Name).ToList();
             Assert.AreEqual("chi_tay", AnimationResolver.ResolveExact(AnimKey.Ride, map, names));
+        }
+
+        [TestCase(0f, "idle")]
+        [TestCase(0.05f, "idle")]
+        [TestCase(3.5f, "run")]
+        public void TurtleRideAnim_FollowsSpeed(float speed, string expected) =>
+            Assert.AreEqual(expected, TurtleRide.RideAnim(speed));
+
+        [Test]
+        public void TurtleRidePrefab_HasIdleRunAndAttack()
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<UnityEngine.GameObject>(BoosterAssetBuilder.PrefabDir + "/TurtleRide.prefab");
+            Assert.IsNotNull(prefab);
+            var data = prefab.GetComponentInChildren<SkeletonAnimation>(true).skeletonDataAsset.GetSkeletonData(true);
+            foreach (var anim in new[] { TurtleRide.IdleAnim, TurtleRide.RunAnim, TurtleRide.LeaveAnim })
+                Assert.IsNotNull(data.FindAnimation(anim), anim);
         }
 
         [Test]
