@@ -16,7 +16,7 @@ MonoBehaviour:
   Trigger: 0
   Radius: 0.7
   StunSeconds: 5
-  IdleAnim: idle
-  FireAnim: attack
+  IdleAnim: open
+  FireAnim: chup
   SpawnsArrow: 0
   SmokeEffect: 0

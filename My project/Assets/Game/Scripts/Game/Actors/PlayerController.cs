@@ -109,7 +109,8 @@ namespace CardboardCrew.Game
         void Animate(Vector3 move)
         {
             if (_animator == null) return;
-            _animator.Play(move.sqrMagnitude > 0.0001f ? (_body.UnderBox ? AnimKey.Walk : AnimKey.Run) : AnimKey.Idle, true);
+            if (IsRiding && _animator.Has(AnimKey.Ride)) _animator.Play(AnimKey.Ride, true);
+            else _animator.Play(move.sqrMagnitude > 0.0001f ? (_body.UnderBox ? AnimKey.Walk : AnimKey.Run) : AnimKey.Idle, true);
             _animator.SetFacing(move.x);
         }
 

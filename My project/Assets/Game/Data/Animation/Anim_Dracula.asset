@@ -70,4 +70,7 @@ MonoBehaviour:
     Candidates:
     - eat
     - eat_pho_mai
-  ArtFacesOpposite: 1
+  - Key: 10
+    Candidates:
+    - ride
+  ArtFacesOpposite: 0

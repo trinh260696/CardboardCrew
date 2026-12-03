@@ -46,11 +46,19 @@ namespace CardboardCrew.EditorTools
             "Rua",
         };
 
-        /// <summary>Spine art the user drew facing the other way from the player/NPC art: every enemy.</summary>
+        /// <summary>Spine art the user drew facing the other way from the player/NPC art: every enemy except Dracula.</summary>
         public static readonly string[] ArtFacesOppositeFolders =
         {
-            "Enemy_2", "Enemy_3", "Enemy_4", "Enemy_5", "Shark", "Snake", "Ca_sau", "Dracula", "Bach_tuoc", "Mad_King",
+            "Enemy_2", "Enemy_3", "Enemy_4", "Enemy_5", "Shark", "Snake", "Ca_sau", "Bach_tuoc", "Mad_King",
         };
+
+        /// <summary>Per-folder candidates that replace the defaults for one state.</summary>
+        static string[] CandidatesFor(string folder, AnimKey key, string[] defaults)
+        {
+            if (folder == "char_1" && key == AnimKey.Die) return new[] { "attacked" }.Concat(defaults).ToArray();
+            if (folder == "char_1" && key == AnimKey.Ride) return new[] { "chi_tay" };
+            return defaults;
+        }
 
         public static void GenerateAnimationProfiles()
         {
@@ -59,13 +67,15 @@ namespace CardboardCrew.EditorTools
                 var profile = CreateIfMissing<AnimationProfile>($"{DataRoot}/Animation/Anim_{folder}.asset", p =>
                 {
                     foreach (var pair in AnimationResolver.DefaultCandidates)
-                    {
-                        var candidates = pair.Value;
-                        if (folder == "char_1" && pair.Key == AnimKey.Die)
-                            candidates = new[] { "attacked" }.Concat(candidates).ToArray();
-                        p.Entries.Add(new AnimationProfile.Entry { Key = pair.Key, Candidates = candidates });
-                    }
+                        p.Entries.Add(new AnimationProfile.Entry { Key = pair.Key, Candidates = CandidatesFor(folder, pair.Key, pair.Value) });
                 });
+                // States added after a profile was created (e.g. Ride) are appended; existing entries keep their edits.
+                foreach (var pair in AnimationResolver.DefaultCandidates)
+                {
+                    if (profile.Entries.Any(e => e.Key == pair.Key)) continue;
+                    profile.Entries.Add(new AnimationProfile.Entry { Key = pair.Key, Candidates = CandidatesFor(folder, pair.Key, pair.Value) });
+                    EditorUtility.SetDirty(profile);
+                }
                 // Also applied to profiles that already exist (they predate the flag); the Inspector checkbox can override it later.
                 bool opposite = ArtFacesOppositeFolders.Contains(folder);
                 if (profile.ArtFacesOpposite != opposite)

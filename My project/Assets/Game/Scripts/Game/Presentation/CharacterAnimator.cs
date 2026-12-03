@@ -25,6 +25,9 @@ namespace CardboardCrew.Game
             _skeleton.AnimationState.SetAnimation(0, name, loop);
         }
 
+        /// <summary>True when the skeleton has an animation listed for <paramref name="key"/> itself (no fallback).</summary>
+        public bool Has(AnimKey key) => Ensure() && AnimationResolver.ResolveExact(key, _map, _available) != null;
+
         public float DurationOf(AnimKey key)
         {
             if (!Ensure()) return 0f;

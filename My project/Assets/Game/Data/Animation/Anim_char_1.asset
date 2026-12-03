@@ -71,3 +71,7 @@ MonoBehaviour:
     Candidates:
     - eat
     - eat_pho_mai
+  - Key: 10
+    Candidates:
+    - chi_tay
+  ArtFacesOpposite: 0

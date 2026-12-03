@@ -35,8 +35,9 @@ namespace CardboardCrew.Tests
             Assert.AreEqual(CharacterAnimator.FacingScaleX(1f, true, 0f), CharacterAnimator.RestingScaleX(true));
         }
 
-        static readonly string[] Enemies = { "Enemy_2", "Enemy_3", "Enemy_4", "Enemy_5", "Shark", "Snake", "Ca_sau", "Dracula", "Bach_tuoc", "Mad_King" };
-        static readonly string[] DrawnForward = { "char_1", "Char_2", "Char_3", "Char_4", "Char_5", "Rua" };
+        // Dracula is an enemy but its art is drawn facing the same way as the player art.
+        static readonly string[] Enemies = { "Enemy_2", "Enemy_3", "Enemy_4", "Enemy_5", "Shark", "Snake", "Ca_sau", "Bach_tuoc", "Mad_King" };
+        static readonly string[] DrawnForward = { "char_1", "Char_2", "Char_3", "Char_4", "Char_5", "Rua", "Dracula" };
 
         static AnimationProfile Profile(string folder)
         {

@@ -78,7 +78,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0.43837115, y: -0, z: -0, w: 0.89879405}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 0.09216276, y: 0.09216276, z: 0.09216276}
+  m_LocalScale: {x: 0.5145574, y: 0.5145574, z: 0.5145574}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 3076469328611576}
@@ -116,7 +116,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: f8e0e1d496f3c294abdbf87b22229017, type: 2}
+  - {fileID: 2100000, guid: a7c7bf1f027b9234b850ab8557b09d51, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -152,7 +152,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d247ba06193faa74d9335f5481b2b56c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: spine-unity::Spine.Unity.SkeletonAnimation
-  skeletonDataAsset: {fileID: 11400000, guid: 32d3858f874775942ac889258277c61f, type: 2}
+  skeletonDataAsset: {fileID: 11400000, guid: e99d92fb901adf24ba0019fd949417fc, type: 2}
   initialSkinName: 
   initialFlipX: 0
   initialFlipY: 0
@@ -174,7 +174,7 @@ MonoBehaviour:
     materialsInsideMask: []
     materialsOutsideMask: []
   disableRenderingOnOverride: 1
-  _animationName: idle
+  _animationName: open
   loop: 1
   timeScale: 1
 --- !u!114 &3629693285254022971

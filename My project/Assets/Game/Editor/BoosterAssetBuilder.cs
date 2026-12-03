@@ -21,6 +21,8 @@ namespace CardboardCrew.EditorTools
         {
             public BoosterKind Kind;
             public string Folder;
+            /// <summary>Spine folder under Assets/MyAsset when it differs from <see cref="Folder"/> (which names the assets).</summary>
+            public string Art;
             public TrapTrigger Trigger;
             public float Radius;
             public string Idle, Fire;
@@ -33,7 +35,7 @@ namespace CardboardCrew.EditorTools
             new TrapSpec { Kind = BoosterKind.TrapBat, Folder = "Con_doi", Trigger = TrapTrigger.Step, Radius = BoosterTuning.TrapTriggerRadius, Idle = "idle", Fire = "attack" },
             new TrapSpec { Kind = BoosterKind.TrapBow, Folder = "Cung", Trigger = TrapTrigger.Ranged, Radius = BoosterTuning.BowRadius, Idle = "idle", Fire = "shoot", Arrow = true },
             new TrapSpec { Kind = BoosterKind.TrapGarlic, Folder = "cu_toi", Trigger = TrapTrigger.Area, Radius = BoosterTuning.GarlicRadius, Idle = "idle", Fire = "attack", Smoke = true },
-            new TrapSpec { Kind = BoosterKind.TrapOctopus, Folder = "Bach_tuoc", Trigger = TrapTrigger.Step, Radius = BoosterTuning.TrapTriggerRadius, Idle = "idle", Fire = "attack" },
+            new TrapSpec { Kind = BoosterKind.TrapOctopus, Folder = "Bach_tuoc", Art = "Rong biển", Trigger = TrapTrigger.Step, Radius = BoosterTuning.TrapTriggerRadius, Idle = "open", Fire = "chup" },
         };
 
         [MenuItem("CardboardCrew/Build Booster Assets")]
@@ -194,11 +196,12 @@ namespace CardboardCrew.EditorTools
             trap.ArrowSprite = arrow;
             trap.SmokeSprite = smoke;
 
-            var data = FindSkeletonData(spec.Folder);
+            var art = string.IsNullOrEmpty(spec.Art) ? spec.Folder : spec.Art;
+            var data = FindSkeletonData(art);
             var skeletonData = data.GetSkeletonData(true);
             foreach (var anim in new[] { spec.Idle, spec.Fire })
                 if (skeletonData.FindAnimation(anim) == null)
-                    Debug.LogWarning($"[BoosterAssetBuilder] {spec.Folder} has no animation '{anim}'.");
+                    Debug.LogWarning($"[BoosterAssetBuilder] {art} has no animation '{anim}'.");
 
             var skeleton = SkeletonAnimation.NewSkeletonAnimationGameObject(data);
             skeleton.name = "Body";
