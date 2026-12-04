@@ -67,7 +67,7 @@ namespace CardboardCrew.Tests
             Assert.AreEqual(1.05f, CharacterSizes.NpcHeight, 1e-4f);
             Assert.AreEqual(1.26f, CharacterSizes.MonsterHeight, 1e-4f);
             Assert.AreEqual(0.84f, CharacterSizes.BoxHeight, 1e-4f);
-            Assert.AreEqual(0.56f, CharacterSizes.TurtleBodyLift, 1e-4f);
+            Assert.AreEqual(1.12f, CharacterSizes.TurtleBodyLift, 1e-4f);
         }
 
         [Test]

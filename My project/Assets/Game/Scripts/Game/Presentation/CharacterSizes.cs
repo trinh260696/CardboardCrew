@@ -20,7 +20,7 @@ namespace CardboardCrew.Game
         /// <summary>The cardboard box a player or NPC hides under.</summary>
         public const float BoxHeight = 1.2f * Scale;
         /// <summary>How far the rider sits above the ground on the turtle.</summary>
-        public const float TurtleBodyLift = 0.8f * Scale;
+        public const float TurtleBodyLift = 1.6f * Scale;
 
         /// <summary>Downward pitch of the game camera (CameraFollow offset 0, 9, -7).</summary>
         public const float CameraPitch = 52f;
